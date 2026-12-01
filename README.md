@@ -4,6 +4,13 @@ An MVP "TikTok for reading". Books are shown one word at a time using Rapid Seri
 
 **Live:** https://ethanleegy.github.io/rsvp-reader/
 
+Short stories for test sessions:
+
+- [The Gift of the Magi](https://ethanleegy.github.io/rsvp-reader/?book=gift-of-the-magi) by O. Henry (~2,100 words, ~7 min)
+- [The Telltale Heart](https://ethanleegy.github.io/rsvp-reader/?book=tell-tale-heart) by Edgar Allan Poe (~2,100 words, ~7 min)
+- [A Scandal in Bohemia](https://ethanleegy.github.io/rsvp-reader/?book=scandal-in-bohemia) by Arthur Conan Doyle (~8,500 words, ~28 min)
+- [Moby Dick](https://ethanleegy.github.io/rsvp-reader/?book=moby-dick) by Herman Melville (the default)
+
 | Gesture | Action |
 | --- | --- |
 | Tap | Play / pause |
@@ -29,6 +36,15 @@ python epub_to_json.py path/to/book.epub -o ../web/books/my-book.json
 ```
 
 It accepts a `.epub` file or an unzipped ePub folder, and skips title pages, imprints, colophons and endnotes.
+
+To take a single story out of a collection:
+
+```bash
+python epub_to_json.py ../epubs/o-henry_short-fiction.epub --list
+python epub_to_json.py ../epubs/o-henry_short-fiction.epub --only "The Gift of the Magi" -o ../web/books/gift-of-the-magi.json
+```
+
+Put downloaded ePubs in `epubs/`. Git ignores that folder, so whole collections never get committed. The stories above came from Standard Ebooks (O. Henry *Short Fiction*, Poe *Short Fiction*, *The Adventures of Sherlock Holmes*).
 
 ## Run locally
 

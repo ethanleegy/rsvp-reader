@@ -3,6 +3,8 @@
 Usage:
     python epub_to_json.py BOOK.epub [-o ../web/books/book.json]
     python epub_to_json.py path/to/unzipped-epub-folder -o ../web/books/moby-dick.json
+    python epub_to_json.py COLLECTION.epub --list                 # show section titles
+    python epub_to_json.py COLLECTION.epub --only "The Gift of the Magi" -o ../web/books/gift-of-the-magi.json
 
 Output format:
     {
@@ -55,7 +57,7 @@ def xml(data):
 
 
 def clean(text):
-    text = text.replace("⁠", "").replace("­", "")  # word joiners, soft hyphens
+    text = re.sub(r"[\u2060\ufeff\u200b\u00ad]", "", text)  # word joiners, zero-width spaces, soft hyphens
     return re.sub(r"\s+", " ", text).strip()
 
 
@@ -127,20 +129,56 @@ def convert(path):
     }
 
 
+def squash(s):
+    """Lowercase letters and digits only, so "Tell-Tale" matches "Telltale"."""
+    return re.sub(r"[^a-z0-9]", "", s.lower())
+
+
+def pick_story(book, query):
+    """Reduce a collection to the one section whose title matches `query`."""
+    q = squash(query)
+    titles = [squash(c["title"]) for c in book["chapters"]]
+    # Exact title, then "I: Title"-style prefixes, then anywhere in the title.
+    for test in (lambda t: t == q, lambda t: t.endswith(q), lambda t: q in t):
+        hits = [i for i, t in enumerate(titles) if test(t)]
+        if len(hits) == 1:
+            story = book["chapters"][hits[0]]
+            return {
+                "title": story["title"],
+                "author": book["author"],
+                "collection": book["title"],
+                "start": 0,
+                "chapters": [story],
+            }
+        if len(hits) > 1:
+            names = ", ".join(book["chapters"][i]["title"] for i in hits)
+            raise SystemExit(f'"{query}" matches several sections: {names}')
+    raise SystemExit(f'No section matches "{query}". Use --list to see the titles.')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("epub", help=".epub file or unzipped ePub folder")
     parser.add_argument("-o", "--output", default="../web/books/book.json")
+    parser.add_argument("--only", metavar="TITLE", help="export just one story/section from a collection")
+    parser.add_argument("--list", action="store_true", help="print the section titles and exit")
     args = parser.parse_args()
 
     book = convert(args.epub)
+    if args.list:
+        for i, c in enumerate(book["chapters"]):
+            print(f"{i:4}  {c['title']}  ({len(c['paragraphs'])} paragraphs)")
+        return
+    if args.only:
+        book = pick_story(book, args.only)
+
     out = Path(args.output)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(book, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
     n_paras = sum(len(c["paragraphs"]) for c in book["chapters"])
     print(f"{book['title']} by {book['author']}: {len(book['chapters'])} chapters, "
-          f"{n_paras} paragraphs -> {out} ({out.stat().st_size / 1e6:.1f} MB)")
+          f"{n_paras} paragraphs -> {out} ({out.stat().st_size / 1024:,.0f} KB)")
 
 
 if __name__ == "__main__":
