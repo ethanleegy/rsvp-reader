@@ -383,3 +383,8 @@ async function init() {
 }
 
 init();
+
+// Offline support for the installed app (see sw.js).
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
