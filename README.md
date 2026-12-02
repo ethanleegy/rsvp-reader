@@ -14,7 +14,8 @@ Short stories for test sessions:
 | Gesture | Action |
 | --- | --- |
 | Tap | Play / pause |
-| Swipe up / down | Next / previous paragraph (auto-plays) |
+| Swipe up / down | Next / previous paragraph (auto-plays after a 1 s hold on the first word) |
+| Double-tap left / right (playing) | Skip back / forward 5 words (then a 1 s hold) |
 | Drag left / right | Slower / faster |
 | Tap a word (paused) | Start from that word |
 | Tap chapter title | Chapter list |

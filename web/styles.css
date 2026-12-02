@@ -200,21 +200,30 @@ button {
   box-shadow: 0 0 0 2px var(--accent);
 }
 
-/* One word at a time (playing) */
+/* One word at a time (playing). It sits on top of the paragraph, which fades
+   into the background while playing and comes back when paused. */
 .rsvp {
-  display: none;
-  flex: 1;
+  position: absolute;
+  inset: 0 20px;
+  display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   font: 700 clamp(2rem, 9vw, 3.25rem)/1.2 var(--serif);
-  /* Pivot guide ticks above and below the centre letter */
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
   background:
+    /* Pivot guide ticks above and below the centre letter */
     linear-gradient(var(--line), var(--line)) 50% calc(50% - 1.1em) / 2px 0.5em no-repeat,
-    linear-gradient(var(--line), var(--line)) 50% calc(50% + 1.1em) / 2px 0.5em no-repeat;
+    linear-gradient(var(--line), var(--line)) 50% calc(50% + 1.1em) / 2px 0.5em no-repeat,
+    /* A soft band that keeps the faded paragraph from showing through the word */
+    linear-gradient(transparent, var(--bg) 25%, var(--bg) 75%, transparent) 50% 50% / 100% 3.4em no-repeat;
 }
 
-.card.playing .text { display: none; }
-.card.playing .rsvp { display: grid; }
+.text { transition: opacity 0.25s; }
+.card.playing .text { opacity: 0.06; }
+.card.playing .text .now { background: none; color: inherit; box-shadow: none; }
+.card.playing .rsvp { opacity: 1; }
 
 .pre, .post {
   display: flex;

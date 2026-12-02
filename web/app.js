@@ -8,7 +8,9 @@ const WPM_MAX = 1000;
 const WPM_STEP = 25;
 const PX_PER_WPM_STEP = 15;     // horizontal drag distance per speed step
 const SWIPE_MS = 280;
-const AUTOPLAY_DELAY_MS = 300;  // pause before a new paragraph starts playing
+const HOLD_MS = 1000;           // first word stays still this long after a swipe or skip
+const SKIP_WORDS = 5;           // words jumped by a double tap
+const DOUBLE_TAP_MS = 280;      // max gap between the two taps of a double tap
 
 // ---------- DOM ----------
 const $ = (sel) => document.querySelector(sel);
@@ -118,8 +120,9 @@ function update() {
     : state.w > 0 ? 'Paused · tap to resume'
     : 'Tap to play';
 
+  // The faded paragraph follows along while playing, so pausing lands on the right spot.
   if (state.playing) showWord(ws);
-  else highlightWord(done ? -1 : state.w);
+  highlightWord(done ? -1 : state.w);
 
   $('#chapterTitle').textContent = chapter.title || book.title;
   $('#position').textContent = `¶ ${p.n + 1}/${chapter.paragraphs.length}`;
@@ -155,19 +158,33 @@ function toast(msg) {
 }
 
 // ---------- Playback ----------
+// Show the current word, then move on after its display time.
 function tick() {
   const ws = words(state.i);
   if (state.w >= ws.length) return pause();
   update();
-  timer = setTimeout(() => { state.w++; tick(); }, delayFor(ws[state.w]));
+  nextWordIn(delayFor(ws[state.w]));
 }
 
-function play() {
+function nextWordIn(ms) {
+  clearTimeout(timer);
+  timer = setTimeout(() => { state.w++; tick(); }, ms);
+}
+
+// hold: extra time on the first word so the eye can settle on it.
+function play(hold = 0) {
   if (state.busy) return;
   clearTimeout(timer);
   if (state.w >= words(state.i).length) state.w = 0; // replay a finished paragraph
   state.playing = true;
-  tick();
+  update();
+  nextWordIn(hold + delayFor(words(state.i)[state.w]));
+}
+
+function skip(dir) {
+  state.w = clamp(state.w + dir * SKIP_WORDS, 0, words(state.i).length - 1);
+  toast(dir < 0 ? `« ${SKIP_WORDS} words` : `${SKIP_WORDS} words »`);
+  play(HOLD_MS);
 }
 
 function pause() {
@@ -204,6 +221,7 @@ function go(dir) {
     return;
   }
   clearTimeout(timer);
+  clearTimeout(singleTapTimer);
   state.playing = false;
   state.busy = true;
   animateTrack(`${-dir * 100}%`, () => {
@@ -212,7 +230,7 @@ function go(dir) {
     state.busy = false;
     renderAll();
     save();
-    timer = setTimeout(play, AUTOPLAY_DELAY_MS);
+    play(HOLD_MS);
   });
 }
 
@@ -274,15 +292,37 @@ feed.addEventListener('pointercancel', () => {
   gesture = null;
 });
 
+// Paused: tap plays (from the tapped word, if any).
+// Playing: double tap on the left/right half skips back/forward; a single tap pauses.
+// The single tap waits DOUBLE_TAP_MS to make sure no second tap follows.
+let lastTap = null;
+let singleTapTimer = null;
+
 function onTap(e) {
-  // Pointer capture retargets events to the feed, so find what was actually tapped.
-  const word = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-w]');
-  if (word && !state.playing && current.contains(word)) {
-    state.w = Number(word.dataset.w);
+  if (!state.playing) {
+    // Pointer capture retargets events to the feed, so find what was actually tapped.
+    const word = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-w]');
+    if (word && current.contains(word)) state.w = Number(word.dataset.w);
     play();
-  } else {
-    toggle();
+    return;
   }
+
+  const rect = feed.getBoundingClientRect();
+  const side = e.clientX < rect.left + rect.width / 2 ? -1 : 1;
+  const now = performance.now();
+  clearTimeout(singleTapTimer);
+
+  if (lastTap && lastTap.side === side && now - lastTap.t < DOUBLE_TAP_MS) {
+    lastTap = { t: now, side }; // keep tapping to keep skipping
+    skip(side);
+    return;
+  }
+
+  lastTap = { t: now, side };
+  singleTapTimer = setTimeout(() => {
+    lastTap = null;
+    pause();
+  }, DOUBLE_TAP_MS);
 }
 
 // Desktop: mouse wheel / trackpad and keyboard.
