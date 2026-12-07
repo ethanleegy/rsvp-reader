@@ -40,7 +40,7 @@ const current = cards[1]; // cards[0] is the previous paragraph, cards[2] the ne
 
 // ---------- State ----------
 let book = null;
-let bookId = 'moby-dick';
+let bookId = 'alice-in-wonderland';
 let paras = [];           // flat list: { ci: chapter index, n: index in chapter, text, words }
 let chapterStart = [];    // first paragraph index of each chapter
 let timer = null;

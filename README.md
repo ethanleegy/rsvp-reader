@@ -9,7 +9,8 @@ Short stories for test sessions:
 - [The Gift of the Magi](https://ethanleegy.github.io/rsvp-reader/?book=gift-of-the-magi) by O. Henry (~2,100 words, ~7 min)
 - [The Telltale Heart](https://ethanleegy.github.io/rsvp-reader/?book=tell-tale-heart) by Edgar Allan Poe (~2,100 words, ~7 min)
 - [A Scandal in Bohemia](https://ethanleegy.github.io/rsvp-reader/?book=scandal-in-bohemia) by Arthur Conan Doyle (~8,500 words, ~28 min)
-- [Moby Dick](https://ethanleegy.github.io/rsvp-reader/?book=moby-dick) by Herman Melville (the default)
+- [Alice’s Adventures in Wonderland](https://ethanleegy.github.io/rsvp-reader/?book=alice-in-wonderland) by Lewis Carroll (the default)
+- [Moby Dick](https://ethanleegy.github.io/rsvp-reader/?book=moby-dick) by Herman Melville
 
 | Gesture | Action |
 | --- | --- |
@@ -25,7 +26,7 @@ On desktop: Space, arrow keys and the mouse wheel also work. Reading position an
 ## Layout
 
 - `web/` is the static site, deployed as-is by `.github/workflows/pages.yml`. There is no build step.
-- `web/books/<name>.json` holds the books. Open one with `?book=<name>` (the default is `moby-dick`).
+- `web/books/<name>.json` holds the books. Open one with `?book=<name>` (the default is `alice-in-wonderland`).
 - `web/manifest.json`, `web/sw.js` and `web/icons/` make it installable and offline-capable. Bump `VERSION` in `sw.js` when the list of cached files changes.
 - `web/fonts/` holds [Libron](https://github.com/nicoverbruggen/libron) by Nico Verbruggen (SIL Open Font License, see `web/fonts/OFL.txt`).
 - `python/epub_to_json.py` converts an ePub into that JSON.
