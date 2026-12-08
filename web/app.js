@@ -61,10 +61,24 @@ function save() {
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
+// A dash between two words ("ago—never", "said—“Come"), but not one that only touches
+// a quote mark ("ever—”", "“—and"), which would leave the quote flashing on its own.
+const DASH_BREAK = /([^\s“‘"'—–])([—–])(?=[“‘"']?[\p{L}\p{N}])/gu;
+
 function words(i) {
   const p = paras[i];
-  // Break "ago—never" into "ago—" / "never" so dashes don't create giant words.
-  return (p.words ??= p.text.replace(/([—–])(?=\S)/g, '$1 ').split(/\s+/).filter(Boolean));
+  if (!p.words) {
+    p.words = [];
+    p.glued = []; // true when a word was split from the next one at a dash (no space between)
+    for (const chunk of p.text.split(/\s+/).filter(Boolean)) {
+      const parts = chunk.replace(DASH_BREAK, '$1$2\n').split('\n');
+      parts.forEach((w, k) => {
+        p.words.push(w);
+        p.glued.push(k < parts.length - 1);
+      });
+    }
+  }
+  return p.words;
 }
 
 // Optimal Recognition Point: the letter the eye should fixate on.
@@ -92,9 +106,9 @@ function renderCard(card, i) {
   card.classList.remove('playing');
   if (!p) return;
   card.$.chapter.textContent = p.n === 0 ? book.chapters[p.ci].title : '';
-  // No space after a dash, so "ago—never" reads naturally in the full-text view.
+  // Words split at a dash are rejoined without a space, so "ago—never" reads naturally.
   card.$.text.innerHTML = words(i)
-    .map((w, k) => `<span data-w="${k}">${esc(w)}</span>${/[—–]$/.test(w) ? '' : ' '}`)
+    .map((w, k) => `<span data-w="${k}">${esc(w)}</span>${p.glued[k] ? '' : ' '}`)
     .join('');
   card.$.textBox.scrollTop = 0;
   card.$.bar.style.width = '0%';

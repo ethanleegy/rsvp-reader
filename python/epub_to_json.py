@@ -57,7 +57,9 @@ def xml(data):
 
 
 def clean(text):
-    text = re.sub(r"[\u2060\ufeff\u200b\u00ad]", "", text)  # word joiners, zero-width spaces, soft hyphens
+    # Word joiners, zero-width spaces, soft hyphens, and the hair spaces Standard Ebooks puts
+    # between nested quotes; left in, they would split off lone quote marks.
+    text = re.sub(r"[\u2060\ufeff\u200b\u00ad\u200a]", "", text)
     return re.sub(r"\s+", " ", text).strip()
 
 
