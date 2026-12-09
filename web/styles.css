@@ -297,6 +297,7 @@ button {
 .card.playing .text { opacity: 0.06; }
 .card.playing .text .now { background: none; color: inherit; box-shadow: none; }
 .card.playing .rsvp { opacity: 1; }
+.track.instant * { transition: none !important; }
 
 .pre, .post {
   display: flex;

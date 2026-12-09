@@ -161,6 +161,15 @@ function renderCard(card, i) {
 
 function renderAll() {
   cards.forEach((card, k) => renderCard(card, state.i - 1 + k));
+  // Paragraphs swiping in already look like they're playing (dim text, first word up),
+  // since playback starts as soon as they land.
+  for (const k of [0, 2]) {
+    const i = state.i - 1 + k;
+    if (isText(i)) {
+      cards[k].classList.add('playing');
+      showWord(cards[k], words(i), 0);
+    }
+  }
   update();
 }
 
@@ -181,7 +190,7 @@ function update() {
       : 'Tap to play';
 
     // The faded paragraph follows along while playing, so pausing lands on the right spot.
-    if (state.playing) showWord(ws);
+    if (state.playing) showWord(current, ws, state.w);
     highlightWord(done ? -1 : state.w);
     $('#position').textContent = `¶ ${p.n + 1}/${chapterLength[p.ci]}`;
   } else {
@@ -195,13 +204,13 @@ function update() {
   playBtn.setAttribute('aria-label', state.playing ? 'Pause' : 'Play');
 }
 
-function showWord(ws) {
-  const [a, b, c] = splitWord(ws[state.w]);
-  const before = ws.slice(Math.max(0, state.w - CONTEXT_WORDS), state.w).join(' ');
-  const after = ws.slice(state.w + 1, state.w + 1 + CONTEXT_WORDS).join(' ');
-  current.$.pre.innerHTML = (before ? `<span class="ctx">${esc(before)} </span>` : '') + esc(a);
-  current.$.pivot.textContent = b;
-  current.$.post.innerHTML = esc(c) + (after ? `<span class="ctx"> ${esc(after)}</span>` : '');
+function showWord(card, ws, w) {
+  const [a, b, c] = splitWord(ws[w]);
+  const before = ws.slice(Math.max(0, w - CONTEXT_WORDS), w).join(' ');
+  const after = ws.slice(w + 1, w + 1 + CONTEXT_WORDS).join(' ');
+  card.$.pre.innerHTML = (before ? `<span class="ctx">${esc(before)} </span>` : '') + esc(a);
+  card.$.pivot.textContent = b;
+  card.$.post.innerHTML = esc(c) + (after ? `<span class="ctx"> ${esc(after)}</span>` : '');
 }
 
 function highlightWord(k) {
@@ -293,9 +302,13 @@ function go(dir) {
     state.i = target;
     state.w = 0;
     state.busy = false;
+    // Swap the cards' content without fades, so the new paragraph never flashes at full strength.
+    track.classList.add('instant');
     renderAll();
     save();
     if (isText(target)) play(PARAGRAPH_HOLD_MS);
+    void track.offsetHeight; // apply the styles before turning fades back on
+    track.classList.remove('instant');
   });
 }
 
