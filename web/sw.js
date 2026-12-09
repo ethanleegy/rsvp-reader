@@ -5,7 +5,7 @@
 // - Books (books/*.json): served from cache instantly, refreshed in the background.
 //
 // Bump VERSION when the list of SHELL files changes.
-const VERSION = 'v1';
+const VERSION = 'v2';
 const SHELL_CACHE = `shell-${VERSION}`;
 const BOOK_CACHE = 'books';
 const NETWORK_TIMEOUT_MS = 4000;

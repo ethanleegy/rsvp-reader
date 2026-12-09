@@ -200,6 +200,79 @@ button {
   box-shadow: 0 0 0 2px var(--accent);
 }
 
+/* Chapter title cards and illustrations take the place of the paragraph. */
+.cover { display: none; }
+
+.card[data-kind="chapter"] .cover,
+.card[data-kind="image"] .cover {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+
+.card[data-kind="chapter"] :is(.text, .rsvp, .progress),
+.card[data-kind="image"] :is(.text, .rsvp, .progress) { display: none; }
+
+.cover-book {
+  margin: 0 0 40px;
+  color: var(--muted);
+  font: italic 1rem/1.4 var(--serif);
+}
+
+.cover-author {
+  margin: 16px 0 0;
+  color: var(--muted);
+  font: italic 1.1rem/1.4 var(--serif);
+}
+
+.cover-label {
+  margin: 0 0 12px;
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.cover-title {
+  max-width: 14em;
+  margin: 0;
+  font: 700 clamp(1.8rem, 8vw, 2.6rem)/1.15 var(--serif);
+  text-wrap: balance;
+}
+
+.cover figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-height: 100%;
+  margin: 0;
+}
+
+.cover img {
+  min-height: 0;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+/* Black ink on a transparent background: print it on a paper plate so it shows in dark mode. */
+.cover img.lineart {
+  padding: 12px;
+  border-radius: 6px;
+  background: #f4f0e6;
+}
+
+.cover figcaption {
+  margin-top: 10px;
+  color: var(--muted);
+  font: italic 0.95rem/1.4 var(--serif);
+}
+
 /* One word at a time (playing). It sits on top of the paragraph, which fades
    into the background while playing and comes back when paused. */
 .rsvp {

@@ -7,10 +7,16 @@ const WPM_MIN = 100;
 const WPM_MAX = 1000;
 const WPM_STEP = 25;
 const PX_PER_WPM_STEP = 15;     // horizontal drag distance per speed step
+const SPEED_DEADZONE_PX = 24;   // sideways drag allowed before the speed starts changing
+const AXIS_LOCK_PX = 14;        // movement needed before a drag counts as a swipe or a speed drag
+const SPEED_DRAG_RATIO = 2;     // a speed drag must be this many times more sideways than vertical
 const SWIPE_MS = 280;
-const HOLD_MS = 1000;           // first word stays still this long after a swipe or skip
+const PARAGRAPH_HOLD_MS = 500;  // first word of a new paragraph stays this much longer
+const SKIP_HOLD_MS = 1000;      // same, after a double-tap skip
 const SKIP_WORDS = 5;           // words jumped by a double tap
 const DOUBLE_TAP_MS = 280;      // max gap between the two taps of a double tap
+const LONG_WORD_LETTERS = 8;    // words with more letters than this...
+const LONG_WORD_FACTOR = 1.4;   // ...stay on screen this much longer
 
 // ---------- DOM ----------
 const $ = (sel) => document.querySelector(sel);
@@ -26,6 +32,7 @@ const cards = [0, 1, 2].map(() => {
   card.$ = {
     chapter: card.querySelector('.card-chapter'),
     textBox: card.querySelector('.text'),
+    cover: card.querySelector('.cover'),
     text: card.querySelector('.text p'),
     pre: card.querySelector('.pre'),
     pivot: card.querySelector('.pivot'),
@@ -36,13 +43,16 @@ const cards = [0, 1, 2].map(() => {
   track.appendChild(card);
   return card;
 });
-const current = cards[1]; // cards[0] is the previous paragraph, cards[2] the next
+const current = cards[1]; // cards[0] is the previous item, cards[2] the next
 
 // ---------- State ----------
 let book = null;
 let bookId = 'alice-in-wonderland';
-let paras = [];           // flat list: { ci: chapter index, n: index in chapter, text, words }
-let chapterStart = [];    // first paragraph index of each chapter
+// The feed: one item per card. kind is 'chapter' (title card), 'text' (a paragraph) or
+// 'image' (an illustration). ci is the chapter index; n numbers the text items in a chapter.
+let items = [];
+let chapterStart = [];    // index of each chapter's title card
+let chapterLength = [];   // text paragraphs per chapter
 let timer = null;
 const state = { i: 0, w: 0, wpm: WPM_DEFAULT, playing: false, busy: false };
 
@@ -53,7 +63,7 @@ const store = {
 };
 
 function save() {
-  store.set(`rsvp:pos:${bookId}`, { i: state.i, w: state.w });
+  store.set(`rsvp:at:${bookId}`, { i: state.i, w: state.w });
   store.set('rsvp:wpm', state.wpm);
 }
 
@@ -65,8 +75,11 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 // a quote mark ("ever—”", "“—and"), which would leave the quote flashing on its own.
 const DASH_BREAK = /([^\s“‘"'—–])([—–])(?=[“‘"']?[\p{L}\p{N}])/gu;
 
+const isText = (i) => items[i]?.kind === 'text';
+
 function words(i) {
-  const p = paras[i];
+  const p = items[i];
+  if (!isText(i)) return [];
   if (!p.words) {
     p.words = [];
     p.glued = []; // true when a word was split from the next one at a dash (no space between)
@@ -95,24 +108,55 @@ function delayFor(word) {
   let ms = 60000 / state.wpm;
   if (/[.!?…]["'”’)\]]*$/.test(word)) ms *= 2.2;
   else if (/[,;:—–]["'”’)\]]*$/.test(word)) ms *= 1.5;
-  if (word.length > 8) ms *= 1.2;
+  if ((word.match(/[\p{L}\p{N}]/gu) || []).length > LONG_WORD_LETTERS) ms *= LONG_WORD_FACTOR;
   return ms;
 }
 
 // ---------- Rendering ----------
+// "IV: The Rabbit Sends in a Little Bill" -> ["Chapter IV", "The Rabbit Sends in a Little Bill"]
+function splitTitle(title) {
+  const m = title.match(/^([IVXLCDM]+|\d+)[:.]\s+(.+)$/);
+  return m ? [`Chapter ${m[1]}`, m[2]] : ['', title];
+}
+
 function renderCard(card, i) {
-  const p = paras[i];
+  const p = items[i];
   card.classList.toggle('empty', !p);
   card.classList.remove('playing');
+  card.dataset.kind = p?.kind ?? '';
+  card.$.cover.innerHTML = '';
+  card.$.text.innerHTML = '';
   if (!p) return;
+  card.$.hint.textContent = '';
+  card.$.bar.style.width = '0%';
+
+  if (p.kind === 'chapter') {
+    const [label, name] = splitTitle(book.chapters[p.ci].title || `Section ${p.ci + 1}`);
+    const first = p.ci === 0 || p.ci === book.start;
+    // A single story's title card shows the story title once, with the author underneath.
+    const story = name === book.title;
+    card.$.chapter.textContent = '';
+    card.$.cover.innerHTML =
+      (first && !story ? `<p class="cover-book">${esc(book.title)}${book.author ? `<br>${esc(book.author)}` : ''}</p>` : '') +
+      (label ? `<p class="cover-label">${esc(label)}</p>` : '') +
+      `<h1 class="cover-title">${esc(name)}</h1>` +
+      (story && book.author ? `<p class="cover-author">${esc(book.author)}</p>` : '');
+    return;
+  }
+  if (p.kind === 'image') {
+    card.$.chapter.textContent = '';
+    card.$.cover.innerHTML =
+      `<figure><img src="books/${esc(p.img)}" alt="${esc(p.alt || '')}"${p.lineart ? ' class="lineart"' : ''}>` +
+      (p.caption ? `<figcaption>${esc(p.caption)}</figcaption>` : '') + '</figure>';
+    return;
+  }
+
   card.$.chapter.textContent = p.n === 0 ? book.chapters[p.ci].title : '';
   // Words split at a dash are rejoined without a space, so "ago—never" reads naturally.
   card.$.text.innerHTML = words(i)
     .map((w, k) => `<span data-w="${k}">${esc(w)}</span>${p.glued[k] ? '' : ' '}`)
     .join('');
   card.$.textBox.scrollTop = 0;
-  card.$.bar.style.width = '0%';
-  card.$.hint.textContent = '';
 }
 
 function renderAll() {
@@ -122,25 +166,31 @@ function renderAll() {
 
 // Reflect the current state onto the current card, header and controls.
 function update() {
-  const ws = words(state.i);
-  const done = state.w >= ws.length;
-  const p = paras[state.i];
+  const p = items[state.i];
   const chapter = book.chapters[p.ci];
+  const last = state.i === items.length - 1;
 
-  current.classList.toggle('playing', state.playing);
-  current.$.bar.style.width = `${(Math.min(state.w + (state.playing ? 1 : 0), ws.length) / ws.length) * 100}%`;
-  current.$.hint.textContent = state.playing ? ''
-    : done ? (state.i < paras.length - 1 ? 'Swipe up for the next paragraph ↑' : 'The end')
-    : state.w > 0 ? 'Paused · tap to resume'
-    : 'Tap to play';
+  if (p.kind === 'text') {
+    const ws = words(state.i);
+    const done = state.w >= ws.length;
+    current.classList.toggle('playing', state.playing);
+    current.$.bar.style.width = `${(Math.min(state.w + (state.playing ? 1 : 0), ws.length) / ws.length) * 100}%`;
+    current.$.hint.textContent = state.playing ? ''
+      : done ? (last ? 'The end' : 'Swipe up for the next paragraph ↑')
+      : state.w > 0 ? 'Paused · tap to resume'
+      : 'Tap to play';
 
-  // The faded paragraph follows along while playing, so pausing lands on the right spot.
-  if (state.playing) showWord(ws);
-  highlightWord(done ? -1 : state.w);
+    // The faded paragraph follows along while playing, so pausing lands on the right spot.
+    if (state.playing) showWord(ws);
+    highlightWord(done ? -1 : state.w);
+    $('#position').textContent = `¶ ${p.n + 1}/${chapterLength[p.ci]}`;
+  } else {
+    current.$.hint.textContent = last ? 'The end' : p.kind === 'chapter' ? 'Swipe up to start ↑' : 'Swipe up to keep reading ↑';
+    $('#position').textContent = '';
+  }
 
   $('#chapterTitle').textContent = chapter.title || book.title;
-  $('#position').textContent = `¶ ${p.n + 1}/${chapter.paragraphs.length}`;
-  $('#bookProgress').style.width = `${(state.i / Math.max(1, paras.length - 1)) * 100}%`;
+  $('#bookProgress').style.width = `${(state.i / Math.max(1, items.length - 1)) * 100}%`;
   playBtn.textContent = state.playing ? '❚❚' : '▶';
   playBtn.setAttribute('aria-label', state.playing ? 'Pause' : 'Play');
 }
@@ -188,6 +238,7 @@ function nextWordIn(ms) {
 // hold: extra time on the first word so the eye can settle on it.
 function play(hold = 0) {
   if (state.busy) return;
+  if (!isText(state.i)) return go(1); // play on a title or picture card moves on
   clearTimeout(timer);
   if (state.w >= words(state.i).length) state.w = 0; // replay a finished paragraph
   state.playing = true;
@@ -198,7 +249,7 @@ function play(hold = 0) {
 function skip(dir) {
   state.w = clamp(state.w + dir * SKIP_WORDS, 0, words(state.i).length - 1);
   toast(dir < 0 ? `« ${SKIP_WORDS} words` : `${SKIP_WORDS} words »`);
-  play(HOLD_MS);
+  play(SKIP_HOLD_MS);
 }
 
 function pause() {
@@ -230,7 +281,7 @@ function animateTrack(y, then) {
 function go(dir) {
   const target = state.i + dir;
   if (state.busy) return;
-  if (target < 0 || target >= paras.length) {
+  if (target < 0 || target >= items.length) {
     animateTrack('0px', () => state.playing && tick());
     return;
   }
@@ -244,14 +295,14 @@ function go(dir) {
     state.busy = false;
     renderAll();
     save();
-    play(HOLD_MS);
+    if (isText(target)) play(PARAGRAPH_HOLD_MS);
   });
 }
 
 function jumpTo(i) {
   clearTimeout(timer);
   state.playing = false;
-  state.i = clamp(i, 0, paras.length - 1);
+  state.i = clamp(i, 0, items.length - 1);
   state.w = 0;
   renderAll();
   save();
@@ -271,15 +322,18 @@ feed.addEventListener('pointermove', (e) => {
   const dx = e.clientX - gesture.x;
   const dy = e.clientY - gesture.y;
   if (!gesture.axis) {
-    if (Math.hypot(dx, dy) < 10) return;
-    gesture.axis = Math.abs(dy) > Math.abs(dx) ? 'y' : 'x';
+    if (Math.hypot(dx, dy) < AXIS_LOCK_PX) return;
+    // Only a clearly sideways drag changes speed; anything near diagonal is a swipe.
+    gesture.axis = Math.abs(dx) > Math.abs(dy) * SPEED_DRAG_RATIO ? 'x' : 'y';
     if (gesture.axis === 'y') clearTimeout(timer); // hold the word while dragging
   }
   if (gesture.axis === 'y') {
-    const atEdge = (dy > 0 && state.i === 0) || (dy < 0 && state.i === paras.length - 1);
+    const atEdge = (dy > 0 && state.i === 0) || (dy < 0 && state.i === items.length - 1);
     track.style.transform = `translateY(${atEdge ? dy * 0.25 : dy}px)`;
   } else {
-    setWpm(gesture.wpm + Math.round(dx / PX_PER_WPM_STEP) * WPM_STEP);
+    const travel = Math.max(0, Math.abs(dx) - SPEED_DEADZONE_PX);
+    const wpm = gesture.wpm + Math.sign(dx) * Math.round(travel / PX_PER_WPM_STEP) * WPM_STEP;
+    if (wpm !== state.wpm) setWpm(wpm);
   }
 });
 
@@ -287,12 +341,15 @@ feed.addEventListener('pointerup', (e) => {
   if (!gesture) return;
   const g = gesture;
   gesture = null;
+  const dx = e.clientX - g.x;
   const dy = e.clientY - g.y;
   const dt = performance.now() - g.t;
 
   if (!g.axis) {
     if (dt < 500) onTap(e);
   } else if (g.axis === 'x') {
+    // A drag that ended up mostly vertical was a fumbled swipe: put the speed back.
+    if (Math.abs(dy) > Math.abs(dx) && state.wpm !== g.wpm) setWpm(g.wpm);
     save();
   } else {
     const flick = Math.abs(dy) > 40 && Math.abs(dy) / dt > 0.5;
@@ -374,14 +431,14 @@ document.querySelectorAll('button').forEach((b) => b.addEventListener('mouseup',
 function buildChapterList() {
   $('#bookTitle').textContent = [book.title, book.author].filter(Boolean).join(' · ');
   $('#chapterList').innerHTML = book.chapters.map((c, ci) =>
-    `<li><button data-ci="${ci}"><span>${esc(c.title || `Section ${ci + 1}`)}</span><small>${c.paragraphs.length} ¶</small></button></li>`
+    `<li><button data-ci="${ci}"><span>${esc(c.title || `Section ${ci + 1}`)}</span><small>${chapterLength[ci]} ¶</small></button></li>`
   ).join('');
 }
 
 $('#chapterBtn').addEventListener('click', () => {
   if (!book) return;
   pause();
-  const ci = paras[state.i].ci;
+  const ci = items[state.i].ci;
   chaptersDialog.querySelectorAll('[aria-current]').forEach((b) => b.removeAttribute('aria-current'));
   const btn = chaptersDialog.querySelector(`[data-ci="${ci}"]`);
   btn.setAttribute('aria-current', 'true');
@@ -418,13 +475,20 @@ async function init() {
     return;
   }
 
+  // Each chapter: a title card, then its paragraphs and illustrations in order.
   book.chapters.forEach((c, ci) => {
-    chapterStart.push(paras.length);
-    c.paragraphs.forEach((text, n) => paras.push({ ci, n, text, words: null }));
+    chapterStart.push(items.length);
+    items.push({ kind: 'chapter', ci });
+    let n = 0;
+    for (const p of c.paragraphs) {
+      if (typeof p === 'string') items.push({ kind: 'text', ci, n: n++, text: p, words: null });
+      else items.push({ kind: 'image', ci, ...p });
+    }
+    chapterLength.push(n);
   });
 
-  const saved = store.get(`rsvp:pos:${bookId}`);
-  state.i = clamp(saved?.i ?? chapterStart[book.start ?? 0] ?? 0, 0, paras.length - 1);
+  const saved = store.get(`rsvp:at:${bookId}`);
+  state.i = clamp(saved?.i ?? chapterStart[book.start ?? 0] ?? 0, 0, items.length - 1);
   state.w = clamp(saved?.w ?? 0, 0, words(state.i).length);
   state.wpm = clamp(store.get('rsvp:wpm') ?? WPM_DEFAULT, WPM_MIN, WPM_MAX);
   $('#wpm').textContent = `${state.wpm} wpm`;

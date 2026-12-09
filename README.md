@@ -1,6 +1,6 @@
 # RSVP Reader
 
-An MVP "TikTok for reading". Books are shown one word at a time using Rapid Serial Visual Presentation (RSVP), and each paragraph is its own swipeable card.
+An MVP "TikTok for reading". Books are shown one word at a time using Rapid Serial Visual Presentation (RSVP), and each paragraph is its own swipeable card. Each chapter opens with a title card, and illustrations get cards of their own.
 
 **Live:** https://ethanleegy.github.io/rsvp-reader/
 
@@ -15,8 +15,9 @@ Short stories for test sessions:
 | Gesture | Action |
 | --- | --- |
 | Tap | Play / pause |
-| Swipe up / down | Next / previous paragraph (auto-plays after a 1 s hold on the first word) |
+| Swipe up / down | Next / previous card (a paragraph auto-plays after a 0.5 s hold on the first word) |
 | Double-tap left / right (playing) | Skip back / forward 5 words (then a 1 s hold) |
+| Tap a title or picture card | Move on to the next card |
 | Drag left / right | Slower / faster |
 | Tap a word (paused) | Start from that word |
 | Tap chapter title | Chapter list |
@@ -26,7 +27,7 @@ On desktop: Space, arrow keys and the mouse wheel also work. Reading position an
 ## Layout
 
 - `web/` is the static site, deployed as-is by `.github/workflows/pages.yml`. There is no build step.
-- `web/books/<name>.json` holds the books. Open one with `?book=<name>` (the default is `alice-in-wonderland`).
+- `web/books/<name>.json` holds the books, and `web/books/<name>/` their illustrations. Open one with `?book=<name>` (the default is `alice-in-wonderland`).
 - `web/manifest.json`, `web/sw.js` and `web/icons/` make it installable and offline-capable. Bump `VERSION` in `sw.js` when the list of cached files changes.
 - `web/fonts/` holds [Libron](https://github.com/nicoverbruggen/libron) by Nico Verbruggen (SIL Open Font License, see `web/fonts/OFL.txt`).
 - `python/epub_to_json.py` converts an ePub into that JSON.

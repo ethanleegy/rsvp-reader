@@ -10,17 +10,23 @@ Output format:
     {
       "title": "...", "author": "...",
       "start": 3,   # index of the first main-text chapter (skips front matter)
-      "chapters": [ {"title": "...", "paragraphs": ["plain text", ...]}, ... ]
+      "chapters": [ {"title": "...", "paragraphs": ["plain text", {"img": ...}, ...]}, ... ]
     }
 
 Words are split on the client, so paragraphs are stored as plain strings.
-Requires: beautifulsoup4, lxml
+Illustrations become {"img": "<book>/illustration-2.webp", "alt": "...", "lineart": true} items,
+with the images written to a folder named after the output file (paths are relative to it).
+"lineart" marks black ink on a transparent background, which the reader puts on a paper-coloured plate.
+
+Requires: beautifulsoup4, lxml; Pillow to shrink images (without it they're copied as-is).
 """
 
 import argparse
+import io
 import json
 import posixpath
 import re
+import shutil
 import zipfile
 from pathlib import Path
 
@@ -31,6 +37,9 @@ SKIP_TYPES = {
     "titlepage", "halftitlepage", "imprint", "colophon", "copyright-page",
     "endnotes", "footnotes", "toc", "landmarks", "loi", "lot", "index",
 }
+
+IMAGE_MAX = (720, 960)  # px; illustrations are shrunk to fit this box
+SKIP_PARENTS = ["hgroup", "header", "nav", "aside"]
 
 
 class EpubSource:
@@ -70,7 +79,7 @@ def epub_types(soup):
     return types
 
 
-def parse_section(data):
+def parse_section(data, href):
     soup = xml(data)
     if epub_types(soup) & SKIP_TYPES:
         return None
@@ -84,11 +93,32 @@ def parse_section(data):
     if not title and heading:
         title = clean(heading.get_text(" "))
 
+    # Paragraphs and illustrations, in reading order.
     paragraphs = []
-    for p in soup.find_all("p"):
-        if p.find_parent(["hgroup", "header", "nav", "aside"]):
+    for el in soup.find_all(["p", "img"]):
+        if el.find_parent(SKIP_PARENTS):
             continue
-        text = clean(p.get_text())
+        if el.name == "img":
+            if el.find_parent("p"):
+                continue  # inline images (ornaments, symbols) aren't illustrations
+            figure = el.find_parent("figure")
+            caption = figure.find("figcaption") if figure else None
+            # Prefer the high-resolution version from srcset when there is one.
+            src = el["src"]
+            for cand in (el.get("srcset") or "").split(","):
+                parts = cand.split()
+                if len(parts) == 2 and parts[1] == "2x":
+                    src = parts[0]
+            paragraphs.append({
+                "src": posixpath.normpath(posixpath.join(posixpath.dirname(href), src)),
+                "alt": clean(el.get("alt") or ""),
+                "caption": clean(caption.get_text(" ")) if caption else "",
+                "lineart": "black-on-transparent" in (el.get("epub:type") or "") + " ".join(el.get("class") or []),
+            })
+            continue
+        if el.find_parent("figcaption"):
+            continue  # already used as the image caption
+        text = clean(el.get_text())
         if text:
             paragraphs.append(text)
 
@@ -110,25 +140,70 @@ def convert(path):
     manifest = {item["id"]: item["href"] for item in opf.find_all("item")}
 
     chapters = []
+    carry = []  # pictures from a section with no text (a frontispiece) open the next chapter
     for ref in opf.find("spine").find_all("itemref"):
         if ref.get("linear") == "no":
             continue
-        href = manifest[ref["idref"]].split("#")[0]
-        chapter = parse_section(src.read(posixpath.join(opf_dir, href)))
-        if chapter:
-            chapters.append(chapter)
+        href = posixpath.join(opf_dir, manifest[ref["idref"]].split("#")[0])
+        chapter = parse_section(src.read(href), href)
+        if not chapter:
+            continue
+        if not any(isinstance(p, str) for p in chapter["paragraphs"]):
+            carry += chapter["paragraphs"]
+            continue
+        chapter["paragraphs"][:0] = carry
+        carry = []
+        chapters.append(chapter)
 
     # Open the reader at the main text, not the front matter.
     start = next((i for i, c in enumerate(chapters) if c.get("bodymatter")), 0)
     for c in chapters:
         c.pop("bodymatter", None)
 
-    return {
+    return src, {
         "title": clean(title.get_text()) if title else "",
         "author": clean(author.get_text()) if author else "",
         "start": start,
         "chapters": chapters,
     }
+
+
+def export_images(src, book, out):
+    """Write each illustration next to the JSON (in a folder named after it) and
+    replace its ePub path with the path the reader loads it from."""
+    folder = out.with_suffix("")
+    if folder.exists():
+        shutil.rmtree(folder)
+    try:
+        from PIL import Image
+    except ImportError:
+        Image = None
+
+    count = 0
+    for chapter in book["chapters"]:
+        for k, item in enumerate(chapter["paragraphs"]):
+            if isinstance(item, str):
+                continue
+            path = item.pop("src")
+            data = src.read(path)
+            folder.mkdir(parents=True, exist_ok=True)
+            count += 1
+            name = f"illustration-{count}"
+            if Image:
+                im = Image.open(io.BytesIO(data))
+                im = im.convert("RGBA" if "transparency" in im.info or im.mode in ("RGBA", "LA", "P") else "RGB")
+                im.thumbnail(IMAGE_MAX)
+                name += ".webp"
+                im.save(folder / name, "WEBP", quality=65)
+            else:
+                name += posixpath.splitext(path)[1]
+                (folder / name).write_bytes(data)
+            item["img"] = f"{folder.name}/{name}"
+            for key in ("alt", "caption", "lineart"):
+                if not item[key]:
+                    del item[key]
+            chapter["paragraphs"][k] = {"img": item.pop("img"), **item}
+    return count
 
 
 def squash(s):
@@ -164,23 +239,29 @@ def main():
     parser.add_argument("-o", "--output", default="../web/books/book.json")
     parser.add_argument("--only", metavar="TITLE", help="export just one story/section from a collection")
     parser.add_argument("--list", action="store_true", help="print the section titles and exit")
+    parser.add_argument("--no-images", action="store_true", help="leave the illustrations out")
     args = parser.parse_args()
 
-    book = convert(args.epub)
+    src, book = convert(args.epub)
     if args.list:
         for i, c in enumerate(book["chapters"]):
-            print(f"{i:4}  {c['title']}  ({len(c['paragraphs'])} paragraphs)")
+            n = sum(isinstance(p, str) for p in c["paragraphs"])
+            print(f"{i:4}  {c['title']}  ({n} paragraphs)")
         return
     if args.only:
         book = pick_story(book, args.only)
 
     out = Path(args.output)
     out.parent.mkdir(parents=True, exist_ok=True)
+    if args.no_images:
+        for c in book["chapters"]:
+            c["paragraphs"] = [p for p in c["paragraphs"] if isinstance(p, str)]
+    n_images = export_images(src, book, out)
     out.write_text(json.dumps(book, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
-    n_paras = sum(len(c["paragraphs"]) for c in book["chapters"])
+    n_paras = sum(isinstance(p, str) for c in book["chapters"] for p in c["paragraphs"])
     print(f"{book['title']} by {book['author']}: {len(book['chapters'])} chapters, "
-          f"{n_paras} paragraphs -> {out} ({out.stat().st_size / 1024:,.0f} KB)")
+          f"{n_paras} paragraphs, {n_images} illustrations -> {out} ({out.stat().st_size / 1024:,.0f} KB)")
 
 
 if __name__ == "__main__":
