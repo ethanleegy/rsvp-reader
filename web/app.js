@@ -522,7 +522,7 @@ async function init() {
     book = await res.json();
   } catch (err) {
     $('#status').textContent = `Couldn't load "${bookId}" (${err.message}).`;
-    $('#chapterTitle').textContent = 'RSVP Reader';
+    $('#chapterTitle').textContent = 'Snailspace';
     return;
   }
 
@@ -549,7 +549,7 @@ async function init() {
   state.w = clamp(saved?.w ?? 0, 0, words(state.i).length);
   state.wpm = clamp(store.get('rsvp:wpm') ?? WPM_DEFAULT, WPM_MIN, WPM_MAX);
   $('#wpm').textContent = `${state.wpm} wpm`;
-  document.title = book.title ? `${book.title} · RSVP Reader` : 'RSVP Reader';
+  document.title = book.title ? `${book.title} · Snailspace` : 'Snailspace: Speed Reading';
 
   $('#status').remove();
   buildChapterList();

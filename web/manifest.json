@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "RSVP Reader",
-  "short_name": "RSVP Reader",
-  "description": "Read books one word at a time, one paragraph per swipe.",
+  "name": "Snailspace: Speed Reading",
+  "short_name": "Snailspace",
+  "description": "Speed-read classic books one word at a time. Tomescroll, not doomscroll.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -1,4 +1,4 @@
-# RSVP Reader
+# Snailspace: Speed Reading
 
 An MVP "TikTok for reading". Books are shown one word at a time using Rapid Serial Visual Presentation (RSVP), and each paragraph is its own swipeable card. Each chapter opens with a title card, and illustrations get cards of their own. A small snail crawls along the chapter progress bar: speedy while you read, idle when you stop, asleep after 30 seconds.
 
@@ -29,6 +29,7 @@ On desktop: Space, arrow keys and the mouse wheel also work. Reading position an
 - `web/` is the static site, deployed as-is by `.github/workflows/pages.yml`. There is no build step.
 - `web/books/<name>.json` holds the books, and `web/books/<name>/` their illustrations. Open one with `?book=<name>` (the default is `alice-in-wonderland`).
 - `web/manifest.json`, `web/sw.js` and `web/icons/` make it installable and offline-capable. Bump `VERSION` in `sw.js` when the list of cached files changes.
+- The icons are drawn from the snail mascot in `design/icons/build.py`; run `python3 design/icons/build.py` (needs Google Chrome) to regenerate the PNGs in `web/icons/`.
 - `web/fonts/` holds [Libron](https://github.com/nicoverbruggen/libron) by Nico Verbruggen (SIL Open Font License, see `web/fonts/OFL.txt`).
 - `python/epub_to_json.py` converts an ePub into that JSON.
 

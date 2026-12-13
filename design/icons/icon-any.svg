@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="112" fill="#0f0f10"/>
+  <g transform="translate(256 262) scale(1.78) translate(-100 -92)">
+  <defs><linearGradient id="trail" gradientUnits="userSpaceOnUse" x1="-14" y1="0" x2="64" y2="0"><stop offset="0" stop-color="#e5484d" stop-opacity="0"/><stop offset="1" stop-color="#e5484d"/></linearGradient></defs><path d="M-14 146 H64" stroke="url(#trail)" stroke-width="4.62" stroke-linecap="round"/>
+  <circle cx="190" cy="146" r="1.89" fill="#4a4a50"/><circle cx="200" cy="146" r="1.89" fill="#4a4a50"/><circle cx="210" cy="146" r="1.89" fill="#4a4a50"/>
+  <g fill="none" stroke="#f2efe9" stroke-width="4.2" stroke-linecap="round">
+    <path d="M161 72 Q163 62 160 52 Q158 43 153 37"/>
+    <path d="M172 71 Q177 62 180 52 Q184 44 191 40"/>
+  </g>
+  <circle cx="153" cy="37" r="4.83" fill="#f2efe9"/>
+  <circle cx="191" cy="40" r="4.83" fill="#f2efe9"/>
+  <path d="M16 140 Q11 134 28 133 L118 129 Q136 127 144 106 Q152 76 164 71 Q177 67 177 90 L176 128 Q176 140 164 140 Z"
+        fill="#0f0f10" stroke="#f2efe9" stroke-width="4.2" stroke-linejoin="round"/>
+  <circle cx="88" cy="82" r="46" fill="#e5484d" stroke="#f2efe9" stroke-width="4.2"/>
+  <path d="M88 82 A5 5 0 0 1 98 82 A10 10 0 0 1 78 82 A15 15 0 0 1 108 82 A20 20 0 0 1 68 82 A25 25 0 0 1 118 82 A30 30 0 0 1 58 82 A35 35 0 0 1 128 82" fill="none" stroke="#f2efe9" stroke-width="4.2" stroke-linecap="round"/>
+  <path d="M58 58 Q66 46 80 41" fill="none" stroke="#fff" stroke-width="5.04" stroke-linecap="round" opacity="0.9"/>
+  </g>
+</svg>
