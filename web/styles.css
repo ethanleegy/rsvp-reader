@@ -214,8 +214,8 @@ button {
   text-align: center;
 }
 
-.card[data-kind="chapter"] :is(.text, .rsvp, .progress),
-.card[data-kind="image"] :is(.text, .rsvp, .progress) { display: none; }
+.card[data-kind="chapter"] :is(.text, .rsvp),
+.card[data-kind="image"] :is(.text, .rsvp) { display: none; }
 
 .cover-book {
   margin: 0 0 40px;
@@ -327,18 +327,107 @@ button {
   text-align: center;
 }
 
-.progress {
-  height: 3px;
-  border-radius: 2px;
-  background: var(--line);
-  overflow: hidden;
+/* ---------- Chapter progress: a snail on its slime trail ---------- */
+
+.chapter-track {
+  --p: 0;             /* chapter progress, 0..1 (set from app.js) */
+  --snail-w: 40px;
+  position: relative;
+  flex: none;
+  height: 30px;
+  margin: 0 20px;
 }
 
-.progress i {
+/* The road ahead is a dotted line; the road behind is a glossy red trail. */
+.trail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4px;
+  height: 4px;
+  background: radial-gradient(circle, var(--line) 1.2px, transparent 1.7px) 0 50% / 9px 4px repeat-x;
+}
+
+.trail i {
   display: block;
   height: 100%;
-  width: 0;
-  background: var(--accent);
+  width: calc(var(--p) * (100% - var(--snail-w)) + 10px);
+  border-radius: 4px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 25%, transparent), var(--accent) 70%);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 45%, transparent);
+  transition: width 0.35s linear;
+}
+
+.snail-svg {
+  position: absolute;
+  bottom: 6px; /* foot resting on the trail */
+  left: calc(var(--p) * (100% - var(--snail-w)));
+  width: var(--snail-w);
+  height: 28px;
+  overflow: visible;
+  transition: left 0.35s linear;
+}
+
+.snail-svg .ink-line { fill: none; stroke: var(--fg); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.snail-svg .shell .ink-line { stroke-width: 6; }
+.snail-svg .ink-dot { fill: var(--fg); stroke: none; }
+.snail-svg .body { fill: var(--bg); stroke: var(--fg); stroke-width: 7; stroke-linejoin: round; }
+.snail-svg .shell-fill { fill: var(--accent); stroke: var(--fg); stroke-width: 7; }
+.snail-svg .shine { fill: none; stroke: #fff; stroke-width: 7; stroke-linecap: round; opacity: 0.85; }
+.snail-svg .sl { stroke: var(--muted); stroke-width: 7; stroke-linecap: round; }
+.snail-svg .z { fill: var(--muted); font-family: var(--sans); font-style: italic; font-weight: 700; }
+
+/* Rig: each part turns about its own joint (coordinates from the mascot art). */
+.snail-svg * { transform-box: view-box; }
+.snail-svg .v { display: none; }
+.snail-svg .snail { transform-origin: 100px 144px; }
+.snail-svg .shell { transform-origin: 88px 126px; }
+.snail-svg .st-b { transform-origin: 161px 72px; }
+.snail-svg .tp-b { transform-origin: 160px 52px; }
+.snail-svg .st-f { transform-origin: 172px 71px; }
+.snail-svg .tp-f { transform-origin: 180px 52px; }
+
+/* Idle: slow breath, stalks sway, one tip twitches now and then. */
+.pose-idle .snail { animation: snail-breathe 3s ease-in-out infinite; }
+.pose-idle .st-b { animation: snail-sway 3.4s ease-in-out infinite; }
+.pose-idle .tp-b { animation: snail-sway 3.4s ease-in-out -0.5s infinite; }
+.pose-idle .st-f { animation: snail-sway 3.8s ease-in-out -1.2s infinite; }
+.pose-idle .tp-f { animation: snail-twitch 4.2s ease-in-out infinite; }
+
+/* Speedy (playing): leans into the wind, stalks swept back, tips flapping, speed lines. */
+.pose-speedy .v-speed { display: inline; }
+.pose-speedy .snail { animation: snail-zoom 0.35s ease-in-out infinite alternate; }
+.pose-speedy .st-b { transform: rotate(-34deg); }
+.pose-speedy .st-f { transform: rotate(-40deg); }
+.pose-speedy .tp-b { animation: snail-flap-b 0.16s ease-in-out infinite alternate; }
+.pose-speedy .tp-f { animation: snail-flap-f 0.16s ease-in-out -0.08s infinite alternate; }
+.pose-speedy .sl { animation: snail-dash 0.5s linear infinite; }
+.pose-speedy .sl2 { animation-delay: -0.2s; }
+.pose-speedy .sl3 { animation-delay: -0.35s; }
+
+/* Sleepy (idle for a while): tips flop over and nod, z's drift up. */
+.pose-sleepy .v-sleep { display: inline; }
+.pose-sleepy .snail { animation: snail-breathe 4.5s ease-in-out infinite; }
+.pose-sleepy .st-b { transform: rotate(-30deg); }
+.pose-sleepy .st-f { transform: rotate(42deg); }
+.pose-sleepy .tp-b { animation: snail-nod-b 4.5s ease-in-out infinite; }
+.pose-sleepy .tp-f { animation: snail-nod-f 4.5s ease-in-out infinite; }
+.pose-sleepy .z { opacity: 0; animation: snail-zz 3s linear infinite; }
+.pose-sleepy .z2 { animation-delay: 1.5s; }
+
+@keyframes snail-breathe { 50% { transform: scale(1.02, 0.98); } }
+@keyframes snail-sway { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+@keyframes snail-twitch { 0%, 100% { transform: rotate(-3deg); } 40% { transform: rotate(5deg); } 84% { transform: rotate(0); } 87% { transform: rotate(-24deg); } 91% { transform: rotate(4deg); } }
+@keyframes snail-zoom { from { transform: translateX(-4px) skewX(-6deg); } to { transform: translateX(6px) skewX(-10deg); } }
+@keyframes snail-flap-b { from { transform: rotate(-14deg); } to { transform: rotate(-28deg); } }
+@keyframes snail-flap-f { from { transform: rotate(-20deg); } to { transform: rotate(-34deg); } }
+@keyframes snail-dash { from { transform: translateX(14px); opacity: 1; } to { transform: translateX(-16px); opacity: 0; } }
+@keyframes snail-nod-b { 0%, 100% { transform: rotate(-50deg); } 50% { transform: rotate(-40deg); } }
+@keyframes snail-nod-f { 0%, 100% { transform: rotate(52deg); } 50% { transform: rotate(42deg); } }
+@keyframes snail-zz { 0% { opacity: 0; transform: translate(0, 0); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(14px, -26px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .snail-svg *, .snail-svg, .trail i { animation: none !important; transition: none !important; }
 }
 
 .toast {

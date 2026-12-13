@@ -35,6 +35,26 @@
     <div id="toast" class="toast" aria-live="polite"></div>
   </main>
 
+  <!-- Chapter progress: the snail crawls along its slime trail. Art from the Snailspace mascot rig,
+       redrawn with heavier lines so it reads at this size. Poses: idle, speedy, sleepy. -->
+  <div class="chapter-track" aria-hidden="true">
+    <div class="trail"><i></i></div>
+    <svg id="snail" class="snail-svg pose-idle" viewBox="-4 0 212 150">
+      <g class="v v-speed"><line class="sl" x1="4" y1="74" x2="26" y2="74"/><line class="sl sl2" x1="0" y1="98" x2="28" y2="98"/><line class="sl sl3" x1="6" y1="122" x2="24" y2="122"/></g>
+      <g class="snail">
+        <g class="st-b ink-line"><path d="M161 72 Q163 62 160 52"/><g class="tp-b"><path d="M160 52 Q158 43 153 37"/><circle cx="153" cy="37" r="6" class="ink-dot"/></g></g>
+        <g class="st-f ink-line"><path d="M172 71 Q177 62 180 52"/><g class="tp-f"><path d="M180 52 Q184 44 191 40"/><circle cx="191" cy="40" r="6" class="ink-dot"/></g></g>
+        <path class="body" d="M16 140 Q11 134 28 133 L118 129 Q136 127 144 106 Q152 76 164 71 Q177 67 177 90 L176 128 Q176 140 164 140 Z"/>
+        <g class="shell">
+          <circle class="shell-fill" cx="88" cy="82" r="46"/>
+          <path class="ink-line" d="M88 82 A6 6 0 0 1 100 82 A12 12 0 0 1 76 82 A18 18 0 0 1 112 82 A24 24 0 0 1 64 82 A30 30 0 0 1 124 82"/>
+          <path class="shine" d="M56 60 Q64 47 79 41"/>
+        </g>
+        <g class="v v-sleep"><text class="z" x="70" y="30" font-size="26">z</text><text class="z z2" x="94" y="14" font-size="32">z</text></g>
+      </g>
+    </svg>
+  </div>
+
   <footer class="controls">
     <button id="slower" class="step" aria-label="Slower">−</button>
     <div class="center">
@@ -51,7 +71,6 @@
       <div class="cover"></div>
       <div class="rsvp"><span class="pre"></span><span class="pivot"></span><span class="post"></span></div>
       <p class="hint"></p>
-      <div class="progress"><i></i></div>
     </article>
   </template>
 

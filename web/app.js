@@ -17,6 +17,7 @@ const SKIP_WORDS = 5;           // words jumped by a double tap
 const DOUBLE_TAP_MS = 280;      // max gap between the two taps of a double tap
 const LONG_WORD_LETTERS = 8;    // words with more letters than this...
 const LONG_WORD_FACTOR = 1.4;   // ...stay on screen this much longer
+const SNAIL_SLEEP_MS = 30000;   // the snail dozes off after this long without reading
 
 // ---------- DOM ----------
 const $ = (sel) => document.querySelector(sel);
@@ -38,7 +39,6 @@ const cards = [0, 1, 2].map(() => {
     pivot: card.querySelector('.pivot'),
     post: card.querySelector('.post'),
     hint: card.querySelector('.hint'),
-    bar: card.querySelector('.progress i'),
   };
   track.appendChild(card);
   return card;
@@ -53,6 +53,7 @@ let bookId = 'alice-in-wonderland';
 let items = [];
 let chapterStart = [];    // index of each chapter's title card
 let chapterLength = [];   // text paragraphs per chapter
+let chapterWords = [];    // words per chapter (each item also records wordsBefore it in its chapter)
 let timer = null;
 const state = { i: 0, w: 0, wpm: WPM_DEFAULT, playing: false, busy: false };
 
@@ -128,7 +129,6 @@ function renderCard(card, i) {
   card.$.text.innerHTML = '';
   if (!p) return;
   card.$.hint.textContent = '';
-  card.$.bar.style.width = '0%';
 
   if (p.kind === 'chapter') {
     const [label, name] = splitTitle(book.chapters[p.ci].title || `Section ${p.ci + 1}`);
@@ -183,7 +183,6 @@ function update() {
     const ws = words(state.i);
     const done = state.w >= ws.length;
     current.classList.toggle('playing', state.playing);
-    current.$.bar.style.width = `${(Math.min(state.w + (state.playing ? 1 : 0), ws.length) / ws.length) * 100}%`;
     current.$.hint.textContent = state.playing ? ''
       : done ? (last ? 'The end' : 'Swipe up for the next paragraph ↑')
       : state.w > 0 ? 'Paused · tap to resume'
@@ -200,6 +199,9 @@ function update() {
 
   $('#chapterTitle').textContent = chapter.title || book.title;
   $('#bookProgress').style.width = `${(state.i / Math.max(1, items.length - 1)) * 100}%`;
+  const read = p.wordsBefore + Math.min(state.w + (state.playing ? 1 : 0), words(state.i).length);
+  chapterTrack.style.setProperty('--p', chapterWords[p.ci] ? read / chapterWords[p.ci] : 0);
+  setSnail(state.playing ? 'speedy' : 'idle');
   playBtn.textContent = state.playing ? '❚❚' : '▶';
   playBtn.setAttribute('aria-label', state.playing ? 'Pause' : 'Play');
 }
@@ -221,6 +223,42 @@ function highlightWord(k) {
   el.classList.add('now');
   box.scrollTop = el.offsetTop - box.clientHeight / 2 + el.offsetHeight / 2;
 }
+
+// ---------- Snail: speedy while reading, idle when stopped, sleepy after a while ----------
+const chapterTrack = $('.chapter-track');
+const snail = $('#snail');
+let snailPose = 'idle';
+let snailSleepTimer = null;
+
+function showPose(pose) {
+  snail.classList.replace(`pose-${snailPose}`, `pose-${pose}`);
+  snailPose = pose;
+}
+
+// Called on every update. Idle starts the countdown to sleepy; a sleeping snail
+// stays asleep through updates until reading starts or the reader touches the screen.
+function setSnail(pose) {
+  if (pose === 'speedy') {
+    clearTimeout(snailSleepTimer);
+    snailSleepTimer = null;
+    if (snailPose !== 'speedy') showPose('speedy');
+    return;
+  }
+  if (snailPose === 'speedy') showPose('idle');
+  if (snailPose === 'idle' && !snailSleepTimer) {
+    snailSleepTimer = setTimeout(() => showPose('sleepy'), SNAIL_SLEEP_MS);
+  }
+}
+
+// Any touch, click or key wakes it and restarts the countdown.
+function wakeSnail() {
+  if (snailPose === 'speedy') return;
+  clearTimeout(snailSleepTimer);
+  snailSleepTimer = null;
+  showPose('idle');
+  setSnail('idle');
+}
+['pointerdown', 'keydown'].forEach((type) => document.addEventListener(type, wakeSnail, true));
 
 let toastTimer;
 function toast(msg) {
@@ -491,13 +529,19 @@ async function init() {
   // Each chapter: a title card, then its paragraphs and illustrations in order.
   book.chapters.forEach((c, ci) => {
     chapterStart.push(items.length);
-    items.push({ kind: 'chapter', ci });
+    items.push({ kind: 'chapter', ci, wordsBefore: 0 });
     let n = 0;
+    let total = 0;
     for (const p of c.paragraphs) {
-      if (typeof p === 'string') items.push({ kind: 'text', ci, n: n++, text: p, words: null });
-      else items.push({ kind: 'image', ci, ...p });
+      if (typeof p === 'string') {
+        items.push({ kind: 'text', ci, n: n++, text: p, words: null, wordsBefore: total });
+        total += words(items.length - 1).length;
+      } else {
+        items.push({ kind: 'image', ci, ...p, wordsBefore: total });
+      }
     }
     chapterLength.push(n);
+    chapterWords.push(total);
   });
 
   const saved = store.get(`rsvp:at:${bookId}`);

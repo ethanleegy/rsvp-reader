@@ -1,6 +1,6 @@
 # RSVP Reader
 
-An MVP "TikTok for reading". Books are shown one word at a time using Rapid Serial Visual Presentation (RSVP), and each paragraph is its own swipeable card. Each chapter opens with a title card, and illustrations get cards of their own.
+An MVP "TikTok for reading". Books are shown one word at a time using Rapid Serial Visual Presentation (RSVP), and each paragraph is its own swipeable card. Each chapter opens with a title card, and illustrations get cards of their own. A small snail crawls along the chapter progress bar: speedy while you read, idle when you stop, asleep after 30 seconds.
 
 **Live:** https://ethanleegy.github.io/rsvp-reader/
 
