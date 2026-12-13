@@ -332,6 +332,7 @@ button {
 .chapter-track {
   --p: 0;             /* chapter progress, 0..1 (set from app.js) */
   --snail-w: 40px;
+  --snail-front: 33px; /* from the snail's left edge to the front of its foot */
   position: relative;
   flex: none;
   height: 30px;
@@ -351,7 +352,7 @@ button {
 .trail i {
   display: block;
   height: 100%;
-  width: calc(var(--p) * (100% - var(--snail-w)) + 10px);
+  width: calc(var(--p) * (100% - var(--snail-w)) + var(--snail-front)); /* ends at the snail's foot */
   border-radius: 4px;
   background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 25%, transparent), var(--accent) 70%);
   box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 45%, transparent);
@@ -405,11 +406,12 @@ button {
 .pose-speedy .sl2 { animation-delay: -0.2s; }
 .pose-speedy .sl3 { animation-delay: -0.35s; }
 
-/* Sleepy (idle for a while): tips flop over and nod, z's drift up. */
+/* Sleepy (idle for a while): both stalks droop forward, the back one a little higher,
+   tips nod with each breath, z's drift up from the head. */
 .pose-sleepy .v-sleep { display: inline; }
 .pose-sleepy .snail { animation: snail-breathe 4.5s ease-in-out infinite; }
-.pose-sleepy .st-b { transform: rotate(-30deg); }
-.pose-sleepy .st-f { transform: rotate(42deg); }
+.pose-sleepy .st-b { transform: rotate(4deg); }
+.pose-sleepy .st-f { transform: rotate(30deg); }
 .pose-sleepy .tp-b { animation: snail-nod-b 4.5s ease-in-out infinite; }
 .pose-sleepy .tp-f { animation: snail-nod-f 4.5s ease-in-out infinite; }
 .pose-sleepy .z { opacity: 0; animation: snail-zz 3s linear infinite; }
@@ -422,8 +424,8 @@ button {
 @keyframes snail-flap-b { from { transform: rotate(-14deg); } to { transform: rotate(-28deg); } }
 @keyframes snail-flap-f { from { transform: rotate(-20deg); } to { transform: rotate(-34deg); } }
 @keyframes snail-dash { from { transform: translateX(14px); opacity: 1; } to { transform: translateX(-16px); opacity: 0; } }
-@keyframes snail-nod-b { 0%, 100% { transform: rotate(-50deg); } 50% { transform: rotate(-40deg); } }
-@keyframes snail-nod-f { 0%, 100% { transform: rotate(52deg); } 50% { transform: rotate(42deg); } }
+@keyframes snail-nod-b { 0%, 100% { transform: rotate(112deg); } 50% { transform: rotate(102deg); } }
+@keyframes snail-nod-f { 0%, 100% { transform: rotate(58deg); } 50% { transform: rotate(48deg); } }
 @keyframes snail-zz { 0% { opacity: 0; transform: translate(0, 0); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(14px, -26px); } }
 
 @media (prefers-reduced-motion: reduce) {
