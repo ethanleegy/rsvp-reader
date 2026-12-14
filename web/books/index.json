@@ -1,0 +1,7 @@
+[
+  { "id": "alice-in-wonderland", "title": "Alice’s Adventures in Wonderland", "author": "Lewis Carroll", "kind": "Novel", "chapters": 12, "words": 26527 },
+  { "id": "moby-dick", "title": "Moby Dick", "author": "Herman Melville", "kind": "Novel", "chapters": 136, "words": 208354 },
+  { "id": "scandal-in-bohemia", "title": "A Scandal in Bohemia", "author": "Arthur Conan Doyle", "kind": "Short story", "words": 8522 },
+  { "id": "gift-of-the-magi", "title": "The Gift of the Magi", "author": "O. Henry", "kind": "Short story", "words": 2061 },
+  { "id": "tell-tale-heart", "title": "The Telltale Heart", "author": "Edgar Allan Poe", "kind": "Short story", "words": 2075 }
+]

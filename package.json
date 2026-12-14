@@ -1,0 +1,20 @@
+{
+  "name": "snailspace",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Snailspace speed reader: the web app in web/, wrapped for iOS and Android with Capacitor.",
+  "scripts": {
+    "sync": "cap sync",
+    "android": "cap run android",
+    "ios": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.7.1",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/core": "8.7.1",
+    "@capacitor/ios": "8.7.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.7.1"
+  }
+}
