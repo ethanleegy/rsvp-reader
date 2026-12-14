@@ -41,6 +41,8 @@
 
 * { box-sizing: border-box; }
 
+[hidden] { display: none !important; }
+
 html, body {
   margin: 0;
   height: 100%;
@@ -540,6 +542,161 @@ dialog ol button {
 
 dialog ol button small { color: var(--muted); white-space: nowrap; }
 dialog ol button[aria-current] { color: var(--accent); font-weight: 600; }
+
+/* ---------- Main menu and book picker ---------- */
+
+/* Full-screen pages laid over the reader. */
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+.home {
+  justify-content: space-between;
+  padding-inline: 24px;
+}
+
+.home-hero {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+
+.home-snail {
+  position: relative;
+  width: 132px;
+  height: 94px;
+  margin-bottom: 20px;
+}
+
+.home-snail .snail-svg {
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.home-title {
+  margin: 0;
+  font: 700 clamp(2.4rem, 12vw, 3.4rem)/1.05 var(--serif);
+}
+
+.home-tagline {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font: italic 1.1rem/1.4 var(--serif);
+}
+
+.home-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(100%, 420px);
+  margin: 0 auto;
+  padding-bottom: 28px;
+}
+
+.menu-btn {
+  width: 100%;
+  padding: 17px 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.menu-btn.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.menu-note {
+  margin: -4px 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.screen-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.screen-bar h1 {
+  margin: 0;
+  font: 700 1.3rem/1.2 var(--serif);
+}
+
+#libraryBack, #readerBack { font-size: 1.3rem; line-height: 1; padding-bottom: 3px; }
+
+.book-list {
+  flex: 1;
+  overflow-y: auto;
+  margin: 0;
+  padding: 8px 16px 24px;
+  list-style: none;
+}
+
+.book-list li + li { margin-top: 10px; }
+
+.book {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  text-align: left;
+}
+
+.book-title { font: 700 1.2rem/1.25 var(--serif); }
+.book-author { color: var(--muted); font: italic 1rem/1.3 var(--serif); }
+.book-meta { margin-top: 6px; color: var(--muted); font-size: 0.8rem; }
+
+.book-progress-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.book-bar {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.book-bar i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.book-empty {
+  padding: 24px 0;
+  color: var(--muted);
+  text-align: center;
+}
 
 /* ---------- First-run help ---------- */
 

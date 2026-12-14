@@ -57,3 +57,17 @@ Put downloaded ePubs in `epubs/`. Git ignores that folder, so whole collections 
 ```bash
 cd web && python3 -m http.server 8000
 ```
+
+## iOS and Android apps
+
+The apps wrap `web/` with [Capacitor](https://capacitorjs.com) 8. `ios/` and `android/` are the native projects; `capacitor.config.json` sets the app ID (`com.snailspace.reader`) and points Capacitor at `web/`. Edit the web app as usual, then copy it into both apps:
+
+```bash
+npm install
+npx cap sync
+```
+
+- **Android** needs Android Studio (or the Android SDK) and JDK 21. `npx cap run android` builds and installs on an emulator or a connected phone; from the command line, `cd android && JAVA_HOME=$(/usr/libexec/java_home -v 21) ./gradlew assembleDebug`.
+- **iOS** needs the full Xcode app. `npx cap open ios` opens the project; pick a simulator and press Run. The iOS project uses Swift Package Manager, so CocoaPods isn't needed.
+
+Inside the apps the service worker is skipped (every file ships with the app), and Android's back button steps back through the reader, book list and menu.

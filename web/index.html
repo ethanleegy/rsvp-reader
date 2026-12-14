@@ -20,7 +20,31 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <!-- Main menu -->
+  <section id="home" class="screen home" hidden>
+    <div class="home-hero">
+      <div id="homeSnail" class="home-snail" aria-hidden="true"></div>
+      <h1 class="home-title">Snailspace</h1>
+      <p class="home-tagline">Tomescroll, not doomscroll.</p>
+    </div>
+    <nav class="home-menu">
+      <button id="classicsBtn" class="menu-btn primary">Read the classics</button>
+      <button id="uploadBtn" class="menu-btn" aria-describedby="uploadNote">Upload your own</button>
+      <p id="uploadNote" class="menu-note">Coming soon</p>
+    </nav>
+  </section>
+
+  <!-- Book picker -->
+  <section id="library" class="screen library" hidden>
+    <header class="screen-bar">
+      <button id="libraryBack" class="icon-btn" aria-label="Back to menu">‹</button>
+      <h1>The classics</h1>
+    </header>
+    <ul id="bookList" class="book-list"></ul>
+  </section>
+
   <header class="bar">
+    <button id="readerBack" class="icon-btn" aria-label="Back to books">‹</button>
     <button id="chapterBtn" class="chapter-btn" aria-haspopup="dialog">
       <span id="chapterTitle">Loading…</span> <span aria-hidden="true">▾</span>
     </button>
@@ -30,7 +54,7 @@
   </header>
 
   <main id="feed" class="feed">
-    <p id="status" class="status">Loading book…</p>
+    <p id="status" class="status" hidden>Loading book…</p>
     <div id="track" class="track"></div>
     <div id="toast" class="toast" aria-live="polite"></div>
   </main>

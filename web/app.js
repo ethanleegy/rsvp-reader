@@ -64,7 +64,9 @@ const store = {
 };
 
 function save() {
-  store.set(`rsvp:at:${bookId}`, { i: state.i, w: state.w });
+  if (!book) return;
+  // p (0..1) is how far through the book this is, for the library list.
+  store.set(`rsvp:at:${bookId}`, { i: state.i, w: state.w, p: state.i / Math.max(1, items.length - 1) });
   store.set('rsvp:wpm', state.wpm);
 }
 
@@ -302,6 +304,7 @@ function skip(dir) {
 function pause() {
   clearTimeout(timer);
   state.playing = false;
+  if (!book) return;
   update();
   save();
 }
@@ -457,7 +460,7 @@ feed.addEventListener('wheel', (e) => {
 }, { passive: false });
 
 document.addEventListener('keydown', (e) => {
-  if (!book || chaptersDialog.open || !help.hidden) return;
+  if (!book || screen !== 'reader' || chaptersDialog.open || !help.hidden) return;
   const actions = {
     ' ': toggle,
     ArrowDown: () => go(1),
@@ -511,20 +514,125 @@ chaptersDialog.addEventListener('click', (e) => e.target === chaptersDialog && c
 $('#helpBtn').addEventListener('click', () => { pause(); help.hidden = false; });
 $('#helpOk').addEventListener('click', () => { help.hidden = true; store.set('rsvp:helped', true); });
 
-// ---------- Start ----------
-async function init() {
-  const requested = new URLSearchParams(location.search).get('book');
-  if (requested && /^[\w-]+$/.test(requested)) bookId = requested;
+// ---------- Screens: main menu → book picker → reader ----------
+// Each screen is a history entry, so the browser's back button and Android's back
+// button both step back through them. The reader's URL is ?book=<id>, so links to a
+// book still open straight into it.
+const screens = { home: $('#home'), library: $('#library') };
+let screen = null;
+let catalog = null;
 
+function show(name) {
+  if (screen === 'reader' && name !== 'reader') pause();
+  screen = name;
+  screens.home.hidden = name !== 'home';
+  screens.library.hidden = name !== 'library';
+  if (name !== 'reader') document.title = 'Snailspace: Speed Reading';
+  else if (book) document.title = `${book.title} · Snailspace`;
+}
+
+function navigate(state, url) {
+  history.pushState(state, '', url);
+  route(state);
+}
+
+function route(s) {
+  if (s?.screen === 'reader') {
+    show('reader');
+    if (s.book !== bookId || !book) loadBook(s.book);
+  } else if (s?.screen === 'library') {
+    show('library');
+    renderLibrary();
+  } else {
+    show('home');
+  }
+}
+
+window.addEventListener('popstate', (e) => route(e.state));
+
+const urlFor = (screenName) => location.pathname + (screenName === 'library' ? '#classics' : '');
+
+$('#classicsBtn').addEventListener('click', () => navigate({ screen: 'library' }, urlFor('library')));
+$('#libraryBack').addEventListener('click', () => history.back());
+$('#readerBack').addEventListener('click', () => {
+  // Opened from the library: step back to it. Opened from a link: replace with the library.
+  if (history.state?.from === 'library') history.back();
+  else { history.replaceState({ screen: 'library' }, '', urlFor('library')); route(history.state); }
+});
+// "Upload your own" is a placeholder for now.
+$('#uploadBtn').addEventListener('click', () => {});
+
+$('#bookList').addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-book]');
+  if (btn) navigate({ screen: 'reader', book: btn.dataset.book, from: 'library' }, `${location.pathname}?book=${btn.dataset.book}`);
+});
+
+function readingTime(words) {
+  const min = Math.max(1, Math.round(words / state.wpm));
+  return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`;
+}
+
+async function renderLibrary() {
+  const list = $('#bookList');
+  if (!catalog) {
+    try {
+      const res = await fetch('books/index.json');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      catalog = await res.json();
+    } catch (err) {
+      list.innerHTML = `<li class="book-empty">Couldn't load the book list (${esc(err.message)}).</li>`;
+      return;
+    }
+  }
+  list.innerHTML = catalog.map((b) => {
+    const at = store.get(`rsvp:at:${b.id}`);
+    const pct = at?.p != null ? Math.round(at.p * 100) : null;
+    const meta = [b.kind, b.chapters && `${b.chapters} chapters`, `${readingTime(b.words)} at ${state.wpm} wpm`].filter(Boolean).join(' · ');
+    const progress = pct == null ? ''
+      : `<span class="book-progress-row"><span class="book-bar"><i style="width:${pct}%"></i></span>${pct >= 100 ? 'Finished' : `${pct}% read`}</span>`;
+    return `<li><button class="book" data-book="${esc(b.id)}">
+      <span class="book-title">${esc(b.title)}</span>
+      <span class="book-author">${esc(b.author)}</span>
+      <span class="book-meta">${esc(meta)}</span>${progress}
+    </button></li>`;
+  }).join('');
+}
+
+// ---------- Loading a book ----------
+let loadToken = 0;
+
+async function loadBook(id) {
+  const token = ++loadToken;
+  pause();
+  book = null;
+  bookId = id;
+  items = [];
+  chapterStart = [];
+  chapterLength = [];
+  chapterWords = [];
+  state.i = 0;
+  state.w = 0;
+  cards.forEach((card) => card.classList.add('empty'));
+  const status = $('#status');
+  status.textContent = 'Loading book…';
+  status.hidden = false;
+  $('#chapterTitle').textContent = 'Loading…';
+  $('#position').textContent = '';
+  $('#bookProgress').style.width = '0';
+
+  let loaded;
   try {
-    const res = await fetch(`books/${bookId}.json`);
+    const res = await fetch(`books/${id}.json`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    book = await res.json();
+    loaded = await res.json();
   } catch (err) {
-    $('#status').textContent = `Couldn't load "${bookId}" (${err.message}).`;
+    if (token !== loadToken) return;
+    status.textContent = `Couldn't load "${id}" (${err.message}).`;
     $('#chapterTitle').textContent = 'Snailspace';
     return;
   }
+  if (token !== loadToken) return; // another book was picked while this one loaded
+  book = loaded;
 
   // Each chapter: a title card, then its paragraphs and illustrations in order.
   book.chapters.forEach((c, ci) => {
@@ -547,19 +655,52 @@ async function init() {
   const saved = store.get(`rsvp:at:${bookId}`);
   state.i = clamp(saved?.i ?? chapterStart[book.start ?? 0] ?? 0, 0, items.length - 1);
   state.w = clamp(saved?.w ?? 0, 0, words(state.i).length);
-  state.wpm = clamp(store.get('rsvp:wpm') ?? WPM_DEFAULT, WPM_MIN, WPM_MAX);
-  $('#wpm').textContent = `${state.wpm} wpm`;
-  document.title = book.title ? `${book.title} · Snailspace` : 'Snailspace: Speed Reading';
+  if (screen === 'reader') document.title = book.title ? `${book.title} · Snailspace` : 'Snailspace: Speed Reading';
 
-  $('#status').remove();
+  status.hidden = true;
   buildChapterList();
   renderAll();
   if (!store.get('rsvp:helped')) help.hidden = false;
 }
 
+// ---------- Start ----------
+function init() {
+  state.wpm = clamp(store.get('rsvp:wpm') ?? WPM_DEFAULT, WPM_MIN, WPM_MAX);
+  $('#wpm').textContent = `${state.wpm} wpm`;
+
+  // The main menu's snail is a copy of the reader's, without the id.
+  const heroSnail = snail.cloneNode(true);
+  heroSnail.removeAttribute('id');
+  heroSnail.setAttribute('class', 'snail-svg pose-idle');
+  $('#homeSnail').append(heroSnail);
+
+  const requested = new URLSearchParams(location.search).get('book');
+  let start;
+  if (requested && /^[\w-]+$/.test(requested)) start = { screen: 'reader', book: requested };
+  else if (location.hash === '#classics') start = { screen: 'library' };
+  else start = { screen: 'home' };
+  history.replaceState(start, '', location.pathname + location.search + location.hash);
+  route(start);
+}
+
 init();
 
-// Offline support for the installed app (see sw.js).
-if ('serviceWorker' in navigator) {
+// Offline support for the installed web app (see sw.js). Inside the iOS and Android apps
+// every file already ships with the app, so the service worker would only add stale copies.
+const isNativeApp = !!window.Capacitor?.isNativePlatform?.();
+if ('serviceWorker' in navigator && !isNativeApp) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+// Android back button: close an open popup, else step back a screen; on the main menu,
+// send the app to the background like other Android apps do.
+const nativeApp = window.Capacitor?.Plugins?.App;
+if (isNativeApp && nativeApp) {
+  nativeApp.addListener('backButton', () => {
+    if (chaptersDialog.open) chaptersDialog.close();
+    else if (!help.hidden) $('#helpOk').click();
+    else if (screen === 'home') nativeApp.minimizeApp();
+    else if (screen === 'reader') $('#readerBack').click();
+    else history.back();
+  });
 }
