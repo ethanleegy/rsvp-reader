@@ -538,8 +538,8 @@ function show(name) {
     case 'library>home': ringWipe({ from: $('#homeSnail'), run: 1, dir: -1, swap, reveal: 'home', leave: [...screens.library.children] }); break;
     case 'library>preview': slide(1, swap); break;
     case 'preview>library': slide(-1, swap); break;
-    case 'preview>reader': ringWipe({ from: $('#previewSnail'), run: -1, dir: 1, swap }); break;
-    case 'reader>preview': ringWipe({ from: $('#previewSnail'), run: -1, dir: -1, swap, reveal: 'preview', leave: readerParts() }); break;
+    case 'preview>reader': ringWipe({ from: $('#previewSnail'), run: 1, dir: 1, swap }); break;
+    case 'reader>preview': ringWipe({ from: $('#previewSnail'), run: 1, dir: -1, swap, reveal: 'preview', leave: readerParts() }); break;
     default: finishTransition(); swap();
   }
   if (name !== 'reader') document.title = 'Snailspace: Speed Reading';

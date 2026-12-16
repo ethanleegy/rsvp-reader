@@ -843,7 +843,7 @@ dialog ol button[aria-current] { color: var(--accent); font-weight: 600; }
 .stat dd { margin: 0 0 2px; font: 700 1.05rem/1.2 var(--serif); font-variant-numeric: tabular-nums; }
 .stat { display: flex; flex-direction: column-reverse; gap: 2px; }
 
-/* Continue and Start, with the snail on the same line, facing left, ready to dash. */
+/* The snail, then Continue and Start, on one line; the snail dashes off over the buttons. */
 .preview-actions {
   display: flex;
   align-items: center;
@@ -861,7 +861,6 @@ dialog ol button[aria-current] { color: var(--accent); font-weight: 600; }
   height: 54px;
 }
 
-.preview-snail .snail-svg { transform: scaleX(-1); }
 
 /* ---------- Page transition ---------- */
 
