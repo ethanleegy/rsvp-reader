@@ -15,8 +15,14 @@ const PARAGRAPH_HOLD_MS = 500;  // first word of a new paragraph stays this much
 const SKIP_HOLD_MS = 1000;      // same, after a double-tap skip
 const SKIP_WORDS = 5;           // words jumped by a double tap
 const DOUBLE_TAP_MS = 280;      // max gap between the two taps of a double tap
+// Extra time on some words, as a share of a normal word's time (0.5 = half as long again).
+// At higher speeds these shares grow (see pauseBoost), so a pause stays long enough to register.
+const SENTENCE_END_EXTRA = 1.2; // . ! ? …
+const CLAUSE_EXTRA = 0.5;       // , ; : —
 const LONG_WORD_LETTERS = 8;    // words with more letters than this...
-const LONG_WORD_FACTOR = 1.4;   // ...stay on screen this much longer
+const LONG_WORD_EXTRA = 0.4;    // ...get this much extra
+const CAPITAL_EXTRA = 0.35;     // capitalised words mid-sentence: names, places, unfamiliar words
+const PAUSE_BOOST_POWER = 0.6;  // how fast the extras grow above the default speed
 const SNAIL_SLEEP_MS = 30000;   // the snail dozes off after this long without reading
 
 // ---------- DOM ----------
@@ -107,12 +113,32 @@ function splitWord(word) {
   return [word.slice(0, p), word[p], word.slice(p + 1)];
 }
 
-function delayFor(word) {
-  let ms = 60000 / state.wpm;
-  if (/[.!?…]["'”’)\]]*$/.test(word)) ms *= 2.2;
-  else if (/[,;:—–]["'”’)\]]*$/.test(word)) ms *= 1.5;
-  if ((word.match(/[\p{L}\p{N}]/gu) || []).length > LONG_WORD_LETTERS) ms *= LONG_WORD_FACTOR;
-  return ms;
+const SENTENCE_END = /[.!?…]["'”’)\]]*$/;
+const CLAUSE_END = /[,;:—–]["'”’)\]]*$/;
+// Titles whose full stop doesn't end the sentence ("Dr. Watson").
+const TITLE = /^["'“‘(]*(Mr|Mrs|Ms|Messrs|Dr|St|Mt|Jr|Sr|Capt|Col|Gen|Lt|Sgt|Prof|Rev|Hon)\.$/;
+const endsSentence = (word) => SENTENCE_END.test(word) && !TITLE.test(word);
+
+// 1 at the default speed and below; above it the extras grow: about 1.5× at 600 wpm, 2× at 1000.
+const pauseBoost = () => Math.max(1, state.wpm / WPM_DEFAULT) ** PAUSE_BOOST_POWER;
+
+// A capitalised word that isn't just starting a sentence (or "I", "I'm"...): often a name
+// or an unfamiliar word, which takes a moment longer to take in.
+function isCapitalised(ws, w) {
+  const word = ws[w].replace(/^[^\p{L}\p{N}]+/u, '');
+  if (!/^\p{Lu}/u.test(word) || /^I(?![\p{L}])/u.test(word)) return false;
+  return w > 0 && !endsSentence(ws[w - 1]);
+}
+
+// How long word w of a paragraph stays on screen.
+function delayFor(ws, w) {
+  const word = ws[w];
+  let extra = 0;
+  if (endsSentence(word)) extra += SENTENCE_END_EXTRA;
+  else if (CLAUSE_END.test(word)) extra += CLAUSE_EXTRA;
+  if ((word.match(/[\p{L}\p{N}]/gu) || []).length > LONG_WORD_LETTERS) extra += LONG_WORD_EXTRA;
+  if (isCapitalised(ws, w)) extra += CAPITAL_EXTRA;
+  return (60000 / state.wpm) * (1 + extra * pauseBoost());
 }
 
 // ---------- Rendering ----------
@@ -278,7 +304,7 @@ function tick() {
   const ws = words(state.i);
   if (state.w >= ws.length) return pause();
   update();
-  nextWordIn(delayFor(ws[state.w]));
+  nextWordIn(delayFor(ws, state.w));
 }
 
 function nextWordIn(ms) {
@@ -294,7 +320,7 @@ function play(hold = 0) {
   if (state.w >= words(state.i).length) state.w = 0; // replay a finished paragraph
   state.playing = true;
   update();
-  nextWordIn(hold + delayFor(words(state.i)[state.w]));
+  nextWordIn(hold + delayFor(words(state.i), state.w));
 }
 
 function skip(dir) {
