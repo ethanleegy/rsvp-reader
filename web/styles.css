@@ -627,29 +627,34 @@ dialog ol button[aria-current] { color: var(--accent); font-weight: 600; }
   text-align: center;
 }
 
-/* The book picker sits on the red that the page transition leaves behind. */
-.library {
-  background: var(--accent);
-  color: var(--on-accent);
+/* ---------- Book picker header: snail beside the title, search, filters, view ---------- */
+
+.library-head {
+  padding: 8px 16px 14px;
+  border-bottom: 1px solid var(--line);
 }
 
-.library .screen-bar { border-bottom-color: rgb(255 255 255 / 0.2); }
-.library .icon-btn { border-color: rgb(255 255 255 / 0.45); color: var(--on-accent); }
-
-.library-title {
+.library-top {
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: space-between;
 }
 
+.library-hero {
+  display: flex;
+  align-items: stretch;
+  gap: 14px;
+  margin-top: 6px;
+}
+
+/* The snail is as tall as the title, search and filters together. */
 .title-snail {
   position: relative;
-  width: 40px;
-  height: 28px;
   flex: none;
 }
 
-.title-snail .snail-svg {
+.title-snail .snail-svg,
+.preview-snail .snail-svg {
   left: 0;
   bottom: 0;
   width: 100%;
@@ -657,10 +662,206 @@ dialog ol button[aria-current] { color: var(--accent); font-weight: 600; }
   transition: none;
 }
 
-/* On red, the snail is drawn in white ink with a dark shell. */
-.library .snail-svg { --fg: #fff; }
-.library .snail-svg .shell-fill { fill: #141414; }
-.library .snail-svg .body { fill: color-mix(in srgb, var(--accent) 70%, #000); }
+.library-controls {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.library-title {
+  margin: 0;
+  font: 700 1.45rem/1.1 var(--serif);
+  white-space: nowrap;
+}
+
+.book-search {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--fg);
+  font: inherit;
+  font-size: 0.95rem;
+}
+
+.book-search:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+
+.chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-right: -16px;
+  padding-right: 16px;
+}
+
+.chips::-webkit-scrollbar { display: none; }
+
+.chip {
+  flex: none;
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+
+.view-toggle {
+  display: flex;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.view-toggle button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+}
+
+.view-toggle button[aria-pressed="true"] { background: var(--card); color: var(--fg); }
+.view-toggle svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+
+/* Grid view: covers in three columns with the title underneath. */
+.book-list.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px 12px;
+  align-content: start;
+}
+
+.book-list.grid li + li { margin-top: 0; }
+
+.book-list.grid .book {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.book-list.grid .book-cover { width: 100%; }
+.book-list.grid .book-cover.plain { font-size: 0.8rem; }
+.book-list.grid .book-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 0.85rem;
+}
+.book-list.grid :is(.book-author, .book-meta, .book-pct) { display: none; }
+.book-list.grid .book-progress-row { margin-top: 2px; }
+
+/* ---------- Book preview ---------- */
+
+.preview { overflow: hidden; }
+
+.preview-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 24px 16px;
+  text-align: center;
+}
+
+.preview-cover {
+  width: min(52vw, 220px);
+  margin: 8px 0 20px;
+}
+
+.preview-cover-img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  border-radius: 6px;
+  object-fit: cover;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.45);
+}
+
+.preview-cover-img.plain {
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: linear-gradient(160deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #000));
+  color: #fff;
+  font: 700 1.3rem/1.2 var(--serif);
+}
+
+.preview-kind {
+  margin: 0 0 6px;
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.preview-title {
+  margin: 0;
+  font: 700 1.8rem/1.15 var(--serif);
+  text-wrap: balance;
+}
+
+.preview-author {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font: italic 1.1rem/1.3 var(--serif);
+}
+
+.preview-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  width: min(100%, 420px);
+  margin: 22px 0 0;
+}
+
+.stat {
+  padding: 10px 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.stat dt { color: var(--muted); font-size: 0.68rem; line-height: 1.25; }
+.stat dd { margin: 0 0 2px; font: 700 1.05rem/1.2 var(--serif); font-variant-numeric: tabular-nums; }
+.stat { display: flex; flex-direction: column-reverse; gap: 2px; }
+
+/* Continue and Start, with the snail on the same line, facing left, ready to dash. */
+.preview-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px 24px;
+}
+
+.preview-actions .menu-btn { flex: 1; }
+.preview-actions .menu-btn[hidden] { display: none; }
+
+.preview-snail {
+  position: relative;
+  flex: none;
+  width: 76px;
+  height: 54px;
+}
+
+.preview-snail .snail-svg { transform: scaleX(-1); }
 
 /* ---------- Page transition ---------- */
 
@@ -677,9 +878,11 @@ dialog ol button[aria-current] { color: var(--accent); font-weight: 600; }
 .wipe-circle {
   position: absolute;
   border-radius: 50%;
-  background: var(--accent);
   transform: scale(0);
 }
+
+.wipe-circle.red { background: var(--accent); }
+.wipe-circle.dark { background: var(--bg); }
 
 .wipe .snail-svg {
   position: absolute;

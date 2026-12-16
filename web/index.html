@@ -33,16 +33,53 @@
     </nav>
   </section>
 
-  <!-- Page transition: the menu snail dashes off and a red circle chases it (see app.js) -->
-  <div id="wipe" class="wipe" hidden><div class="wipe-circle"></div></div>
+  <!-- Page transition: the snail dashes off and a red ring sweeps out behind it (see app.js) -->
+  <div id="wipe" class="wipe" hidden><div class="wipe-circle red"></div><div class="wipe-circle dark"></div></div>
 
   <!-- Book picker -->
   <section id="library" class="screen library" hidden>
-    <header class="screen-bar">
-      <button id="libraryBack" class="icon-btn" aria-label="Back to menu">‹</button>
-      <h1 class="library-title"><span id="titleSnail" class="title-snail" aria-hidden="true"></span>The classics</h1>
+    <header class="library-head">
+      <div class="library-top">
+        <button id="libraryBack" class="icon-btn" aria-label="Back to menu">‹</button>
+        <div class="view-toggle" role="group" aria-label="View">
+          <button data-view="list" aria-label="List view" aria-pressed="true">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/></svg>
+          </button>
+          <button data-view="grid" aria-label="Grid view" aria-pressed="false">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="5.5" height="5.5" rx="1"/><rect x="11.5" y="3" width="5.5" height="5.5" rx="1"/><rect x="3" y="11.5" width="5.5" height="5.5" rx="1"/><rect x="11.5" y="11.5" width="5.5" height="5.5" rx="1"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="library-hero">
+        <!-- As tall as the title, search and filters beside it -->
+        <span id="titleSnail" class="title-snail" aria-hidden="true"></span>
+        <div class="library-controls">
+          <h1 class="library-title">The classics</h1>
+          <input id="bookSearch" class="book-search" type="search" placeholder="Title or author" aria-label="Search books" autocomplete="off">
+          <div id="bookFilters" class="chips" role="group" aria-label="Filter"></div>
+        </div>
+      </div>
     </header>
     <ul id="bookList" class="book-list"></ul>
+  </section>
+
+  <!-- Book preview -->
+  <section id="preview" class="screen preview" hidden>
+    <header class="screen-bar">
+      <button id="previewBack" class="icon-btn" aria-label="Back to books">‹</button>
+    </header>
+    <div class="preview-body">
+      <div id="previewCover" class="preview-cover"></div>
+      <p id="previewKind" class="preview-kind"></p>
+      <h1 id="previewTitle" class="preview-title"></h1>
+      <p id="previewAuthor" class="preview-author"></p>
+      <dl id="previewStats" class="preview-stats"></dl>
+    </div>
+    <div class="preview-actions">
+      <button id="continueBtn" class="menu-btn primary">Continue</button>
+      <button id="startBtn" class="menu-btn">Start</button>
+      <span id="previewSnail" class="preview-snail" aria-hidden="true"></span>
+    </div>
   </section>
 
   <header class="bar">

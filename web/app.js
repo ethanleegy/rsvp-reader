@@ -516,11 +516,11 @@ chaptersDialog.addEventListener('click', (e) => e.target === chaptersDialog && c
 $('#helpBtn').addEventListener('click', () => { pause(); help.hidden = false; });
 $('#helpOk').addEventListener('click', () => { help.hidden = true; store.set('rsvp:helped', true); });
 
-// ---------- Screens: main menu → book picker → reader ----------
+// ---------- Screens: main menu → book picker → book preview → reader ----------
 // Each screen is a history entry, so the browser's back button and Android's back
 // button both step back through them. The reader's URL is ?book=<id>, so links to a
-// book still open straight into it.
-const screens = { home: $('#home'), library: $('#library') };
+// book still open straight into it; a preview is #classics/<id>.
+const screens = { home: $('#home'), library: $('#library'), preview: $('#preview') };
 let screen = null;
 let catalog = null;
 
@@ -528,42 +528,62 @@ function show(name) {
   const prev = screen;
   if (prev === 'reader' && name !== 'reader') pause();
   screen = name;
-  const swap = () => {
-    screens.home.hidden = name !== 'home';
-    screens.library.hidden = name !== 'library';
-  };
-  // Menu to book picker: the snail dashes off and the red follows. Back plays it in reverse.
-  if (prev === 'home' && name === 'library') pageWipe(1, swap);
-  else if (prev === 'library' && name === 'home') pageWipe(-1, swap);
-  else swap();
+  const swap = () => { for (const [k, el] of Object.entries(screens)) el.hidden = k !== name; };
+
+  // Menu ⇄ book picker and preview ⇄ reader: the snail dashes off with a red ring behind it.
+  // Book picker ⇄ preview: the list flies off to the left and the preview flies in.
+  // Going back plays the same animation in reverse.
+  switch (`${prev}>${name}`) {
+    case 'home>library': ringWipe({ from: $('#homeSnail'), run: 1, dir: 1, swap, arrive: libraryArrive }); break;
+    case 'library>home': ringWipe({ from: $('#homeSnail'), run: 1, dir: -1, swap, reveal: 'home', leave: [...screens.library.children] }); break;
+    case 'library>preview': slide(1, swap); break;
+    case 'preview>library': slide(-1, swap); break;
+    case 'preview>reader': ringWipe({ from: $('#previewSnail'), run: -1, dir: 1, swap }); break;
+    case 'reader>preview': ringWipe({ from: $('#previewSnail'), run: -1, dir: -1, swap, reveal: 'preview', leave: readerParts() }); break;
+    default: finishTransition(); swap();
+  }
   if (name !== 'reader') document.title = 'Snailspace: Speed Reading';
   else if (book) document.title = `${book.title} · Snailspace`;
 }
 
-// ---------- Page transition: the snail speeds off to the right, a red circle chases it ----------
-// The circle grows from where the snail sat until it fills the screen; the book picker's red
-// background takes over from it. Going back runs the same animation backwards.
-const WIPE_SNAIL_MS = 520;
-const WIPE_CIRCLE_MS = 640;
-const WIPE_FADE_MS = 180;     // the book picker's contents fading in or out
-let wipeRun = null;           // the animations in flight, so a quick second tap can finish them
+// ---------- Page transitions ----------
+const RING_SNAIL_MS = 520;    // the snail's dash off screen
+const RING_CIRCLE_MS = 640;   // each circle growing to fill the screen
+const RING_GAP_MS = 170;      // the background-coloured circle starts this much after the red one
+const SLIDE_MS = 380;
+const FADE_MS = 180;          // a page's contents fading in or out around the ring
+let transition = null;        // animations in flight, so a quick second tap can finish them
 
-function pageWipe(dir, swap) {
-  if (wipeRun) wipeRun.forEach((a) => a.finish());
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return swap();
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const allFinished = (anims) => Promise.all(anims.map((a) => a.finished));
+const readerParts = () => [$('header.bar'), $('#feed'), $('.chapter-track'), $('footer.controls')];
+
+function finishTransition() {
+  if (transition) transition.forEach((a) => a.finish());
+  transition = null;
+}
+
+// The snail (a copy of the one in `from`) speeds off to the right (run 1) or left (run -1)
+// while a red circle and then a background-coloured one grow from where it sat, so a red
+// ring sweeps out across the screen. The new page's background takes over from the last
+// circle. dir -1 runs it all backwards: `leave` fades, the circles shrink, the snail returns.
+function ringWipe({ from, run, dir, swap, arrive, reveal, leave = [] }) {
+  finishTransition();
+  if (reducedMotion()) return swap();
 
   const wipe = $('#wipe');
-  const circle = wipe.querySelector('.wipe-circle');
-  const hero = $('#homeSnail');
-  const content = [...screens.library.children];
+  const [red, dark] = wipe.querySelectorAll('.wipe-circle');
 
-  // Measure where the menu snail sits (the menu has to be shown for that).
-  screens.home.hidden = false;
-  const r = hero.getBoundingClientRect();
+  // Measure where the snail sits; going back, its page is still hidden, so show it for a moment.
+  if (reveal) screens[reveal].hidden = false;
+  const r = from.getBoundingClientRect();
+  if (reveal) screens[reveal].hidden = true;
   const W = innerWidth, H = innerHeight;
   const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
   const R = Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy));
-  Object.assign(circle.style, { left: `${cx - R}px`, top: `${cy - R}px`, width: `${2 * R}px`, height: `${2 * R}px` });
+  for (const c of [red, dark]) {
+    Object.assign(c.style, { left: `${cx - R}px`, top: `${cy - R}px`, width: `${2 * R}px`, height: `${2 * R}px` });
+  }
 
   const runner = snail.cloneNode(true);
   runner.removeAttribute('id');
@@ -571,59 +591,96 @@ function pageWipe(dir, swap) {
   Object.assign(runner.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
   wipe.querySelector('.snail-svg')?.remove();
   wipe.append(runner);
-  wipe.hidden = false;
-  hero.style.visibility = 'hidden';
 
-  const timing = (ms, delay, easing) => ({ duration: ms, delay, easing, fill: 'both', direction: dir > 0 ? 'normal' : 'reverse' });
-  const dash = () => [
-    runner.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${W - r.left + 40}px)` }],
-      timing(WIPE_SNAIL_MS, dir > 0 ? 0 : WIPE_CIRCLE_MS - WIPE_SNAIL_MS, 'cubic-bezier(.5, 0, .75, .25)')),
-    circle.animate([{ transform: 'scale(0)' }, { transform: 'scale(1)' }],
-      timing(WIPE_CIRCLE_MS, 0, 'cubic-bezier(.55, 0, .8, .35)')),
-  ];
-  const done = () => {
+  // One timeline; backwards, each piece starts where it would have ended.
+  const total = RING_GAP_MS + RING_CIRCLE_MS;
+  const part = (el, frames, duration, delay, easing) => el.animate(frames, {
+    duration, easing, fill: 'both',
+    delay: dir > 0 ? delay : total - delay - duration,
+    direction: dir > 0 ? 'normal' : 'reverse',
+  });
+  const flip = run < 0 ? ' scaleX(-1)' : '';
+  const away = run > 0 ? W - r.left + 40 : -(r.right + 40);
+  const grow = [{ transform: 'scale(0)' }, { transform: 'scale(1)' }];
+  const play = () => {
+    wipe.hidden = false;
+    from.style.visibility = 'hidden';
+    return [
+      part(runner, [{ transform: `translateX(0)${flip}` }, { transform: `translateX(${away}px)${flip}` }],
+        RING_SNAIL_MS, 0, 'cubic-bezier(.5, 0, .75, .25)'),
+      part(red, grow, RING_CIRCLE_MS, 0, 'cubic-bezier(.55, 0, .8, .35)'),
+      part(dark, grow, RING_CIRCLE_MS, RING_GAP_MS, 'cubic-bezier(.55, 0, .8, .35)'),
+    ];
+  };
+  const cleanup = () => {
     wipe.hidden = true;
     runner.remove();
-    hero.style.visibility = '';
-    circle.getAnimations().forEach((a) => a.cancel());
-    wipeRun = null;
+    from.style.visibility = '';
+    [red, dark].forEach((c) => c.getAnimations().forEach((a) => a.cancel()));
+    transition = null;
   };
 
   if (dir > 0) {
-    wipeRun = dash();
-    Promise.all(wipeRun.map((a) => a.finished)).then(() => {
+    transition = play();
+    allFinished(transition).then(() => {
       swap();
-      done();
-      // The red stays; the page's contents and the title snail arrive on it.
-      wipeRun = [
-        ...content.map((el) => el.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }],
-          { duration: WIPE_FADE_MS * 1.5, easing: 'ease-out' })),
-        titleSnailArrive(),
-      ];
+      cleanup();
+      transition = arrive?.() ?? null;
     }, () => {});
   } else {
-    // Fade the picker's contents, cover it with the full circle, then run the dash backwards.
-    wipeRun = content.map((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: WIPE_FADE_MS, fill: 'forwards' }));
-    Promise.all(wipeRun.map((a) => a.finished)).then(() => {
-      const faded = wipeRun;
-      wipeRun = dash();
+    // Fade the page being left, cover it with the full circles, then run the dash backwards.
+    transition = leave.map((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE_MS, fill: 'forwards' }));
+    allFinished(transition).then(() => {
+      const faded = transition;
+      transition = play();
       swap();
       faded.forEach((a) => a.cancel());
-      return Promise.all(wipeRun.map((a) => a.finished));
-    }).then(done, () => {});
+      return allFinished(transition);
+    }).then(cleanup, () => {});
   }
 }
 
-// The title snail speeds in from the left, then settles.
-function titleSnailArrive() {
-  const s = $('#titleSnail .snail-svg');
-  s.setAttribute('class', 'snail-svg pose-speedy');
-  const a = s.animate([{ transform: 'translateX(-70px)', opacity: 0 }, { transform: 'none', opacity: 1 }],
-    { duration: 420, easing: 'cubic-bezier(.2, .8, .3, 1)' });
-  a.finished.then(() => s.setAttribute('class', 'snail-svg pose-idle'), () => {});
-  return a;
+// The book list flies off to the left as the preview flies in from the right (dir 1), or back.
+function slide(dir, swap) {
+  finishTransition();
+  if (reducedMotion()) return swap();
+  const list = $('#bookList');
+  screens.library.hidden = false;
+  screens.preview.hidden = false;
+  const opts = { duration: SLIDE_MS, easing: 'cubic-bezier(.65, 0, .35, 1)', fill: 'both', direction: dir > 0 ? 'normal' : 'reverse' };
+  transition = [
+    list.animate([{ transform: 'none' }, { transform: 'translateX(-100%)' }], opts),
+    screens.preview.animate([{ transform: 'translateX(100%)' }, { transform: 'none' }], opts),
+  ];
+  allFinished(transition).then(() => {
+    swap();
+    transition.forEach((a) => a.cancel());
+    transition = null;
+  }, () => {});
 }
 
+// The book picker's snail is as tall as the title, search and filters beside it.
+// (CSS can't derive a width from a stretched height, so size it here.)
+new ResizeObserver(([entry]) => {
+  $('#titleSnail').style.width = `${Math.round(entry.contentRect.height * 212 / 150)}px`;
+}).observe($('.library-controls'));
+
+// After the ring: the book picker's contents fade up and its snail speeds in from the left.
+function libraryArrive() {
+  const s = $('#titleSnail .snail-svg');
+  s.setAttribute('class', 'snail-svg pose-speedy');
+  const zoom = s.animate([{ transform: 'translateX(-180px)', opacity: 0 }, { transform: 'none', opacity: 1 }],
+    { duration: 480, easing: 'cubic-bezier(.2, .8, .3, 1)' });
+  zoom.finished.then(() => s.setAttribute('class', 'snail-svg pose-idle'), () => {});
+  return [
+    ...[...screens.library.children].map((el) => el.animate(
+      [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }],
+      { duration: FADE_MS * 1.5, easing: 'ease-out' })),
+    zoom,
+  ];
+}
+
+// ---------- Navigation ----------
 function navigate(state, url) {
   history.pushState(state, '', url);
   route(state);
@@ -631,11 +688,20 @@ function navigate(state, url) {
 
 function route(s) {
   if (s?.screen === 'reader') {
+    if (s.restart) {
+      // "Start": forget the saved place. Drop the flag so going forward again won't restart.
+      store.set(`rsvp:at:${s.book}`, null);
+      history.replaceState({ ...s, restart: false }, '', location.href);
+    }
     show('reader');
     if (s.book !== bookId || !book) loadBook(s.book);
+    else if (s.restart) jumpTo(chapterStart[book.start ?? 0] ?? 0);
+  } else if (s?.screen === 'preview') {
+    renderPreview(s.book);
+    show('preview');
   } else if (s?.screen === 'library') {
-    show('library');
     renderLibrary();
+    show('library');
   } else {
     show('home');
   }
@@ -643,52 +709,108 @@ function route(s) {
 
 window.addEventListener('popstate', (e) => route(e.state));
 
-const urlFor = (screenName) => location.pathname + (screenName === 'library' ? '#classics' : '');
+const libraryUrl = () => `${location.pathname}#classics`;
+const previewUrl = (id) => `${location.pathname}#classics/${id}`;
+const readerUrl = (id) => `${location.pathname}?book=${id}`;
 
-// Ignore extra taps while the snail is already dashing off (they'd stack history entries).
-$('#classicsBtn').addEventListener('click', () => screen === 'home' && navigate({ screen: 'library' }, urlFor('library')));
-$('#libraryBack').addEventListener('click', () => screen === 'library' && history.back());
-$('#readerBack').addEventListener('click', () => {
-  // Opened from the library: step back to it. Opened from a link: replace with the library.
-  if (history.state?.from === 'library') history.back();
-  else { history.replaceState({ screen: 'library' }, '', urlFor('library')); route(history.state); }
+// Ignore extra taps while a transition is already under way (they'd stack history entries).
+$('#classicsBtn').addEventListener('click', () => screen === 'home' && navigate({ screen: 'library', from: 'home' }, libraryUrl()));
+$('#libraryBack').addEventListener('click', () => {
+  if (screen !== 'library') return;
+  if (history.state?.from === 'home') history.back();
+  else { history.replaceState({ screen: 'home' }, '', location.pathname); route(history.state); }
 });
 // "Upload your own" is a placeholder for now.
 $('#uploadBtn').addEventListener('click', () => {});
 
 $('#bookList').addEventListener('click', (e) => {
   const btn = e.target.closest('[data-book]');
-  if (btn) navigate({ screen: 'reader', book: btn.dataset.book, from: 'library' }, `${location.pathname}?book=${btn.dataset.book}`);
+  if (btn && screen === 'library') navigate({ screen: 'preview', book: btn.dataset.book, from: 'library' }, previewUrl(btn.dataset.book));
 });
+
+// Back from a page opened straight from a link has nowhere to go back to, so it replaces itself.
+$('#previewBack').addEventListener('click', () => {
+  if (screen !== 'preview') return;
+  if (history.state?.from === 'library') history.back();
+  else { history.replaceState({ screen: 'library' }, '', libraryUrl()); route(history.state); }
+});
+$('#readerBack').addEventListener('click', () => {
+  if (screen !== 'reader') return;
+  if (history.state?.from === 'preview') history.back();
+  else { history.replaceState({ screen: 'preview', book: bookId }, '', previewUrl(bookId)); route(history.state); }
+});
+
+function openReader(restart) {
+  const id = history.state?.book;
+  if (screen === 'preview' && id) navigate({ screen: 'reader', book: id, from: 'preview', restart }, readerUrl(id));
+}
+$('#continueBtn').addEventListener('click', () => openReader(false));
+$('#startBtn').addEventListener('click', () => openReader(true));
+
+// ---------- Book list ----------
+const VIEW_KEY = 'rsvp:view';
+const lib = { query: '', filter: 'All', view: store.get(VIEW_KEY) === 'grid' ? 'grid' : 'list' };
 
 function readingTime(words) {
   const min = Math.max(1, Math.round(words / state.wpm));
   return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`;
 }
 
+// "2h 51m": fits a stat tile on one line.
+function shortTime(words) {
+  const min = Math.max(1, Math.round(words / state.wpm));
+  return min < 60 ? `${min}m` : `${Math.floor(min / 60)}h ${min % 60}m`;
+}
+
+const progressOf = (id) => {
+  const p = store.get(`rsvp:at:${id}`)?.p;
+  return p == null ? null : Math.round(p * 100);
+};
+
+let catalogLoad = null;
+function loadCatalog() {
+  catalogLoad ??= fetch('books/index.json')
+    .then((res) => { if (!res.ok) throw new Error(`HTTP ${res.status}`); return res.json(); })
+    .then((list) => (catalog = list))
+    .catch((err) => { catalogLoad = null; throw err; });
+  return catalogLoad;
+}
+
+function coverHtml(b, cls = 'book-cover') {
+  // Books without a cover (stories taken from a collection) get a plain typeset one.
+  return b.cover
+    ? `<img class="${cls}" src="books/${esc(b.cover)}" alt="" decoding="async">`
+    : `<span class="${cls} plain" aria-hidden="true"><span>${esc(b.title)}</span></span>`;
+}
+
 async function renderLibrary() {
   const list = $('#bookList');
-  if (!catalog) {
-    try {
-      const res = await fetch('books/index.json');
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      catalog = await res.json();
-    } catch (err) {
-      list.innerHTML = `<li class="book-empty">Couldn't load the book list (${esc(err.message)}).</li>`;
-      return;
-    }
+  try {
+    await loadCatalog();
+  } catch (err) {
+    list.innerHTML = `<li class="book-empty">Couldn't load the book list (${esc(err.message)}).</li>`;
+    return;
   }
-  list.innerHTML = catalog.map((b) => {
-    const at = store.get(`rsvp:at:${b.id}`);
-    const pct = at?.p != null ? Math.round(at.p * 100) : null;
+  renderFilters();
+  list.classList.toggle('grid', lib.view === 'grid');
+  document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.view === lib.view));
+
+  const q = lib.query.trim().toLowerCase();
+  const shown = catalog.filter((b) => {
+    if (q && !`${b.title} ${b.author}`.toLowerCase().includes(q)) return false;
+    if (lib.filter === 'Reading') { const pct = progressOf(b.id); return pct != null && pct < 100; }
+    return lib.filter === 'All' || b.kind === lib.filter;
+  });
+  if (!shown.length) {
+    list.innerHTML = '<li class="book-empty">No books match.</li>';
+    return;
+  }
+  list.innerHTML = shown.map((b) => {
+    const pct = progressOf(b.id);
     const meta = [b.kind, b.chapters && `${b.chapters} chapters`, `${readingTime(b.words)} at ${state.wpm} wpm`].filter(Boolean).join(' · ');
     const progress = pct == null ? ''
-      : `<span class="book-progress-row"><span class="book-bar"><i style="width:${pct}%"></i></span>${pct >= 100 ? 'Finished' : `${pct}% read`}</span>`;
-    // Books without a cover (stories taken from a collection) get a plain typeset one.
-    const cover = b.cover
-      ? `<img class="book-cover" src="books/${esc(b.cover)}" alt="" loading="lazy" decoding="async">`
-      : `<span class="book-cover plain" aria-hidden="true"><span>${esc(b.title)}</span></span>`;
-    return `<li><button class="book" data-book="${esc(b.id)}">${cover}
+      : `<span class="book-progress-row"><span class="book-bar"><i style="width:${pct}%"></i></span><span class="book-pct">${pct >= 100 ? 'Finished' : `${pct}% read`}</span></span>`;
+    return `<li><button class="book" data-book="${esc(b.id)}">${coverHtml(b)}
       <span class="book-info">
         <span class="book-title">${esc(b.title)}</span>
         <span class="book-author">${esc(b.author)}</span>
@@ -696,6 +818,56 @@ async function renderLibrary() {
       </span>
     </button></li>`;
   }).join('');
+}
+
+// Filter chips: everything, books in progress (if any), then each kind of book, most common first.
+function renderFilters() {
+  const counts = {};
+  catalog.forEach((b) => { counts[b.kind] = (counts[b.kind] || 0) + 1; });
+  const reading = catalog.some((b) => { const pct = progressOf(b.id); return pct != null && pct < 100; });
+  const chips = ['All', ...(reading ? ['Reading'] : []), ...Object.keys(counts).sort((a, b) => counts[b] - counts[a])];
+  if (!chips.includes(lib.filter)) lib.filter = 'All';
+  $('#bookFilters').innerHTML = chips.map((c) =>
+    `<button class="chip" data-filter="${esc(c)}" aria-pressed="${c === lib.filter}">${esc(c)}</button>`).join('');
+}
+
+$('#bookSearch').addEventListener('input', (e) => { lib.query = e.target.value; renderLibrary(); });
+$('#bookFilters').addEventListener('click', (e) => {
+  const chip = e.target.closest('[data-filter]');
+  if (chip) { lib.filter = chip.dataset.filter; renderLibrary(); }
+});
+document.querySelector('.view-toggle').addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-view]');
+  if (btn) { lib.view = btn.dataset.view; store.set(VIEW_KEY, lib.view); renderLibrary(); }
+});
+
+// ---------- Book preview ----------
+async function renderPreview(id) {
+  try {
+    await loadCatalog();
+  } catch {
+    return;
+  }
+  const b = catalog.find((x) => x.id === id);
+  if (!b) return;
+  const pct = progressOf(id);
+  const started = pct != null && pct > 0 && pct < 100;
+  const left = started ? Math.round(b.words * (1 - pct / 100)) : b.words;
+  const stat = (value, label) => `<div class="stat"><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`;
+
+  $('#previewCover').innerHTML = coverHtml(b, 'preview-cover-img');
+  $('#previewKind').textContent = b.kind || '';
+  $('#previewTitle').textContent = b.title;
+  $('#previewAuthor').textContent = b.author;
+  $('#previewStats').innerHTML = [
+    b.chapters ? stat(String(b.chapters), 'Chapters') : stat('1', 'Story'),
+    stat(b.words.toLocaleString('en'), 'Words'),
+    stat(shortTime(left), started ? `Left at ${state.wpm} wpm` : `At ${state.wpm} wpm`),
+    stat(pct == null || pct === 0 ? 'New' : pct >= 100 ? 'Done' : `${pct}%`, 'Read'),
+  ].join('');
+  // Continue only makes sense once a book has been started; Start always begins at chapter one.
+  $('#continueBtn').hidden = !started;
+  $('#startBtn').classList.toggle('primary', !started);
 }
 
 // ---------- Loading a book ----------
@@ -773,12 +945,13 @@ function init() {
   heroSnail.removeAttribute('id');
   heroSnail.setAttribute('class', 'snail-svg pose-idle');
   $('#homeSnail').append(heroSnail);
-  const titleSnail = heroSnail.cloneNode(true);
-  $('#titleSnail').append(titleSnail);
+  $('#titleSnail').append(heroSnail.cloneNode(true));
+  $('#previewSnail').append(heroSnail.cloneNode(true));
 
   const requested = new URLSearchParams(location.search).get('book');
   let start;
   if (requested && /^[\w-]+$/.test(requested)) start = { screen: 'reader', book: requested };
+  else if (/^#classics\/[\w-]+$/.test(location.hash)) start = { screen: 'preview', book: location.hash.slice(10) };
   else if (location.hash === '#classics') start = { screen: 'library' };
   else start = { screen: 'home' };
   history.replaceState(start, '', location.pathname + location.search + location.hash);
