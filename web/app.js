@@ -525,12 +525,103 @@ let screen = null;
 let catalog = null;
 
 function show(name) {
-  if (screen === 'reader' && name !== 'reader') pause();
+  const prev = screen;
+  if (prev === 'reader' && name !== 'reader') pause();
   screen = name;
-  screens.home.hidden = name !== 'home';
-  screens.library.hidden = name !== 'library';
+  const swap = () => {
+    screens.home.hidden = name !== 'home';
+    screens.library.hidden = name !== 'library';
+  };
+  // Menu to book picker: the snail dashes off and the red follows. Back plays it in reverse.
+  if (prev === 'home' && name === 'library') pageWipe(1, swap);
+  else if (prev === 'library' && name === 'home') pageWipe(-1, swap);
+  else swap();
   if (name !== 'reader') document.title = 'Snailspace: Speed Reading';
   else if (book) document.title = `${book.title} · Snailspace`;
+}
+
+// ---------- Page transition: the snail speeds off to the right, a red circle chases it ----------
+// The circle grows from where the snail sat until it fills the screen; the book picker's red
+// background takes over from it. Going back runs the same animation backwards.
+const WIPE_SNAIL_MS = 520;
+const WIPE_CIRCLE_MS = 640;
+const WIPE_FADE_MS = 180;     // the book picker's contents fading in or out
+let wipeRun = null;           // the animations in flight, so a quick second tap can finish them
+
+function pageWipe(dir, swap) {
+  if (wipeRun) wipeRun.forEach((a) => a.finish());
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return swap();
+
+  const wipe = $('#wipe');
+  const circle = wipe.querySelector('.wipe-circle');
+  const hero = $('#homeSnail');
+  const content = [...screens.library.children];
+
+  // Measure where the menu snail sits (the menu has to be shown for that).
+  screens.home.hidden = false;
+  const r = hero.getBoundingClientRect();
+  const W = innerWidth, H = innerHeight;
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  const R = Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy));
+  Object.assign(circle.style, { left: `${cx - R}px`, top: `${cy - R}px`, width: `${2 * R}px`, height: `${2 * R}px` });
+
+  const runner = snail.cloneNode(true);
+  runner.removeAttribute('id');
+  runner.setAttribute('class', 'snail-svg pose-speedy');
+  Object.assign(runner.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+  wipe.querySelector('.snail-svg')?.remove();
+  wipe.append(runner);
+  wipe.hidden = false;
+  hero.style.visibility = 'hidden';
+
+  const timing = (ms, delay, easing) => ({ duration: ms, delay, easing, fill: 'both', direction: dir > 0 ? 'normal' : 'reverse' });
+  const dash = () => [
+    runner.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${W - r.left + 40}px)` }],
+      timing(WIPE_SNAIL_MS, dir > 0 ? 0 : WIPE_CIRCLE_MS - WIPE_SNAIL_MS, 'cubic-bezier(.5, 0, .75, .25)')),
+    circle.animate([{ transform: 'scale(0)' }, { transform: 'scale(1)' }],
+      timing(WIPE_CIRCLE_MS, 0, 'cubic-bezier(.55, 0, .8, .35)')),
+  ];
+  const done = () => {
+    wipe.hidden = true;
+    runner.remove();
+    hero.style.visibility = '';
+    circle.getAnimations().forEach((a) => a.cancel());
+    wipeRun = null;
+  };
+
+  if (dir > 0) {
+    wipeRun = dash();
+    Promise.all(wipeRun.map((a) => a.finished)).then(() => {
+      swap();
+      done();
+      // The red stays; the page's contents and the title snail arrive on it.
+      wipeRun = [
+        ...content.map((el) => el.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }],
+          { duration: WIPE_FADE_MS * 1.5, easing: 'ease-out' })),
+        titleSnailArrive(),
+      ];
+    }, () => {});
+  } else {
+    // Fade the picker's contents, cover it with the full circle, then run the dash backwards.
+    wipeRun = content.map((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: WIPE_FADE_MS, fill: 'forwards' }));
+    Promise.all(wipeRun.map((a) => a.finished)).then(() => {
+      const faded = wipeRun;
+      wipeRun = dash();
+      swap();
+      faded.forEach((a) => a.cancel());
+      return Promise.all(wipeRun.map((a) => a.finished));
+    }).then(done, () => {});
+  }
+}
+
+// The title snail speeds in from the left, then settles.
+function titleSnailArrive() {
+  const s = $('#titleSnail .snail-svg');
+  s.setAttribute('class', 'snail-svg pose-speedy');
+  const a = s.animate([{ transform: 'translateX(-70px)', opacity: 0 }, { transform: 'none', opacity: 1 }],
+    { duration: 420, easing: 'cubic-bezier(.2, .8, .3, 1)' });
+  a.finished.then(() => s.setAttribute('class', 'snail-svg pose-idle'), () => {});
+  return a;
 }
 
 function navigate(state, url) {
@@ -554,8 +645,9 @@ window.addEventListener('popstate', (e) => route(e.state));
 
 const urlFor = (screenName) => location.pathname + (screenName === 'library' ? '#classics' : '');
 
-$('#classicsBtn').addEventListener('click', () => navigate({ screen: 'library' }, urlFor('library')));
-$('#libraryBack').addEventListener('click', () => history.back());
+// Ignore extra taps while the snail is already dashing off (they'd stack history entries).
+$('#classicsBtn').addEventListener('click', () => screen === 'home' && navigate({ screen: 'library' }, urlFor('library')));
+$('#libraryBack').addEventListener('click', () => screen === 'library' && history.back());
 $('#readerBack').addEventListener('click', () => {
   // Opened from the library: step back to it. Opened from a link: replace with the library.
   if (history.state?.from === 'library') history.back();
@@ -681,6 +773,8 @@ function init() {
   heroSnail.removeAttribute('id');
   heroSnail.setAttribute('class', 'snail-svg pose-idle');
   $('#homeSnail').append(heroSnail);
+  const titleSnail = heroSnail.cloneNode(true);
+  $('#titleSnail').append(titleSnail);
 
   const requested = new URLSearchParams(location.search).get('book');
   let start;

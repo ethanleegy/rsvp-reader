@@ -33,11 +33,14 @@
     </nav>
   </section>
 
+  <!-- Page transition: the menu snail dashes off and a red circle chases it (see app.js) -->
+  <div id="wipe" class="wipe" hidden><div class="wipe-circle"></div></div>
+
   <!-- Book picker -->
   <section id="library" class="screen library" hidden>
     <header class="screen-bar">
       <button id="libraryBack" class="icon-btn" aria-label="Back to menu">‹</button>
-      <h1>The classics</h1>
+      <h1 class="library-title"><span id="titleSnail" class="title-snail" aria-hidden="true"></span>The classics</h1>
     </header>
     <ul id="bookList" class="book-list"></ul>
   </section>
