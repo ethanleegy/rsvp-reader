@@ -654,14 +654,44 @@ dialog ol button[aria-current] { color: var(--accent); font-weight: 600; }
 
 .book {
   display: flex;
-  flex-direction: column;
-  gap: 3px;
+  align-items: center;
+  gap: 16px;
   width: 100%;
-  padding: 16px 18px;
+  padding: 12px 16px 12px 12px;
   border: 1px solid var(--line);
   border-radius: 14px;
   background: var(--card);
   text-align: left;
+}
+
+/* Covers are 2:3, like the Standard Ebooks originals. */
+.book-cover {
+  flex: none;
+  width: 64px;
+  aspect-ratio: 2 / 3;
+  border-radius: 4px;
+  object-fit: cover;
+  background: var(--line);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
+}
+
+.book-cover.plain {
+  display: grid;
+  place-items: center;
+  padding: 6px;
+  background: linear-gradient(160deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #000));
+  color: #fff;
+  font: 700 0.62rem/1.15 var(--serif);
+  text-align: center;
+  overflow: hidden;
+}
+
+.book-info {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
 }
 
 .book-title { font: 700 1.2rem/1.25 var(--serif); }

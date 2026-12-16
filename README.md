@@ -36,12 +36,14 @@ On desktop: Space, arrow keys and the mouse wheel also work. Reading position an
 ## Adding a book
 
 ```bash
-pip install beautifulsoup4 lxml
+pip install beautifulsoup4 lxml pillow
 cd python
 python epub_to_json.py path/to/book.epub -o ../web/books/my-book.json
 ```
 
 It accepts a `.epub` file or an unzipped ePub folder, and skips title pages, imprints, colophons and endnotes.
+
+It also adds the book to the library list (`web/books/index.json`) and saves a small copy of its cover as `web/books/my-book/cover.webp`. The library label ("Novel", "Philosophy" and so on) comes from `data/standard-ebooks-catalog.csv`; pass `--kind "..."` to set it yourself.
 
 To take a single story out of a collection:
 

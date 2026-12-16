@@ -119,7 +119,9 @@ function delayFor(word) {
 // "IV: The Rabbit Sends in a Little Bill" -> ["Chapter IV", "The Rabbit Sends in a Little Bill"]
 function splitTitle(title) {
   const m = title.match(/^([IVXLCDM]+|\d+)[:.]\s+(.+)$/);
-  return m ? [`Chapter ${m[1]}`, m[2]] : ['', title];
+  if (m) return [`Chapter ${m[1]}`, m[2]];
+  if (/^([IVXLCDM]+|\d+)$/.test(title)) return ['Chapter', title]; // bare numeral, like "IV"
+  return ['', title];
 }
 
 function renderCard(card, i) {
@@ -590,10 +592,16 @@ async function renderLibrary() {
     const meta = [b.kind, b.chapters && `${b.chapters} chapters`, `${readingTime(b.words)} at ${state.wpm} wpm`].filter(Boolean).join(' · ');
     const progress = pct == null ? ''
       : `<span class="book-progress-row"><span class="book-bar"><i style="width:${pct}%"></i></span>${pct >= 100 ? 'Finished' : `${pct}% read`}</span>`;
-    return `<li><button class="book" data-book="${esc(b.id)}">
-      <span class="book-title">${esc(b.title)}</span>
-      <span class="book-author">${esc(b.author)}</span>
-      <span class="book-meta">${esc(meta)}</span>${progress}
+    // Books without a cover (stories taken from a collection) get a plain typeset one.
+    const cover = b.cover
+      ? `<img class="book-cover" src="books/${esc(b.cover)}" alt="" loading="lazy" decoding="async">`
+      : `<span class="book-cover plain" aria-hidden="true"><span>${esc(b.title)}</span></span>`;
+    return `<li><button class="book" data-book="${esc(b.id)}">${cover}
+      <span class="book-info">
+        <span class="book-title">${esc(b.title)}</span>
+        <span class="book-author">${esc(b.author)}</span>
+        <span class="book-meta">${esc(meta)}</span>${progress}
+      </span>
     </button></li>`;
   }).join('');
 }
