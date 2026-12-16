@@ -538,7 +538,7 @@ function show(name) {
     case 'library>home': ringWipe({ from: $('#homeSnail'), run: 1, dir: -1, swap, reveal: 'home', leave: [...screens.library.children] }); break;
     case 'library>preview': slide(1, swap); break;
     case 'preview>library': slide(-1, swap); break;
-    case 'preview>reader': ringWipe({ from: $('#previewSnail'), run: 1, dir: 1, swap }); break;
+    case 'preview>reader': ringWipe({ from: $('#previewSnail'), run: 1, dir: 1, swap, hold: () => readerReady }); break;
     case 'reader>preview': ringWipe({ from: $('#previewSnail'), run: 1, dir: -1, swap, reveal: 'preview', leave: readerParts() }); break;
     default: finishTransition(); swap();
   }
@@ -553,6 +553,13 @@ const RING_GAP_MS = 170;      // the background-coloured circle starts this much
 const SLIDE_MS = 380;
 const FADE_MS = 180;          // a page's contents fading in or out around the ring
 let transition = null;        // animations in flight, so a quick second tap can finish them
+const RING_HOLD_MAX_MS = 1500; // longest the covered screen waits for a book on a slow connection
+
+// Setting up a big book freezes the page for a moment, so it waits until the ring has
+// covered the screen, where the pause can't be seen (see loadBook).
+let covered = null;           // resolves once the ring covers the screen; null when nothing is animating
+let uncover = () => {};
+const whenCovered = () => covered ?? Promise.resolve();
 
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const allFinished = (anims) => Promise.all(anims.map((a) => a.finished));
@@ -567,7 +574,7 @@ function finishTransition() {
 // while a red circle and then a background-coloured one grow from where it sat, so a red
 // ring sweeps out across the screen. The new page's background takes over from the last
 // circle. dir -1 runs it all backwards: `leave` fades, the circles shrink, the snail returns.
-function ringWipe({ from, run, dir, swap, arrive, reveal, leave = [] }) {
+function ringWipe({ from, run, dir, swap, arrive, reveal, hold, leave = [] }) {
   finishTransition();
   if (reducedMotion()) return swap();
 
@@ -622,7 +629,13 @@ function ringWipe({ from, run, dir, swap, arrive, reveal, leave = [] }) {
 
   if (dir > 0) {
     transition = play();
+    covered = new Promise((res) => { uncover = res; });
     allFinished(transition).then(() => {
+      // Fully covered: let the next page finish setting up (within reason) before showing it.
+      uncover();
+      covered = null;
+      return hold && Promise.race([hold(), new Promise((res) => setTimeout(res, RING_HOLD_MAX_MS))]);
+    }).then(() => {
       swap();
       cleanup();
       transition = arrive?.() ?? null;
@@ -693,9 +706,13 @@ function route(s) {
       store.set(`rsvp:at:${s.book}`, null);
       history.replaceState({ ...s, restart: false }, '', location.href);
     }
+    // Start loading first so the ring transition can wait for the book to be ready.
+    if (s.book !== bookId || !book) readerReady = loadBook(s.book);
+    else {
+      readerReady = Promise.resolve();
+      if (s.restart) jumpTo(chapterStart[book.start ?? 0] ?? 0);
+    }
     show('reader');
-    if (s.book !== bookId || !book) loadBook(s.book);
-    else if (s.restart) jumpTo(chapterStart[book.start ?? 0] ?? 0);
   } else if (s?.screen === 'preview') {
     renderPreview(s.book);
     show('preview');
@@ -867,11 +884,26 @@ async function renderPreview(id) {
   ].join('');
   // Continue only makes sense once a book has been started; Start always begins at chapter one.
   $('#continueBtn').hidden = !started;
+  if (id !== bookId || !book) prefetchBook(id); // so it's downloaded before Continue or Start
   $('#startBtn').classList.toggle('primary', !started);
 }
 
 // ---------- Loading a book ----------
 let loadToken = 0;
+let readerReady = Promise.resolve();
+
+// Book downloads, started early from the preview page. Only the latest is kept.
+let prefetched = { id: null, json: null };
+function prefetchBook(id) {
+  if (prefetched.id === id) return prefetched.json;
+  const json = fetch(`books/${id}.json`).then((res) => {
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  });
+  json.catch(() => { if (prefetched.json === json) prefetched = { id: null, json: null }; });
+  prefetched = { id, json };
+  return json;
+}
 
 async function loadBook(id) {
   const token = ++loadToken;
@@ -894,9 +926,8 @@ async function loadBook(id) {
 
   let loaded;
   try {
-    const res = await fetch(`books/${id}.json`);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    loaded = await res.json();
+    loaded = await prefetchBook(id);
+    await whenCovered();
   } catch (err) {
     if (token !== loadToken) return;
     status.textContent = `Couldn't load "${id}" (${err.message}).`;
@@ -904,6 +935,7 @@ async function loadBook(id) {
     return;
   }
   if (token !== loadToken) return; // another book was picked while this one loaded
+  prefetched = { id: null, json: null }; // the reader keeps its own copy from here on
   book = loaded;
 
   // Each chapter: a title card, then its paragraphs and illustrations in order.
