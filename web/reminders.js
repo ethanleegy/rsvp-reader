@@ -23,6 +23,7 @@ const reminders = (() => {
   // `time` ("20:30") on the day `days` after `from`. Goes through the calendar, not
   // 24-hour steps, so clock changes don't shift it.
   function dateAt(from, days, time) {
+    if (REMINDERS.testDayMinutes) return from + days * REMINDERS.testDayMinutes * 60000;
     const [h, m] = time.split(':').map(Number);
     const d = new Date(from);
     d.setDate(d.getDate() + days);
@@ -100,7 +101,7 @@ const reminders = (() => {
             title: REMINDERS.heading,
             body: r.body,
             schedule: { at: new Date(r.at), allowWhileIdle: true },
-            isExactNotification: false, // a few minutes late is fine, and exact alarms need a special permission
+            isExactNotification: false, // Android may deliver it a little late, but exact alarms need a special permission
             extra: { book: r.book },
           })),
         });
@@ -121,7 +122,7 @@ const reminders = (() => {
     saved.read = snapshot() ?? saved.read;
     persist();
     // The first reading of the day must cancel today's reminder straight away. Later changes wait for leaving().
-    if (saved.on && (!before || dayStart(before) !== dayStart(now) || last !== saved.read?.id)) {
+    if (saved.on && (!before || REMINDERS.testDayMinutes || dayStart(before) !== dayStart(now) || last !== saved.read?.id)) {
       sync();
       plugin.removeAllDeliveredNotifications().catch(() => {});
     }
