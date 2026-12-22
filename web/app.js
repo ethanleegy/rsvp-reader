@@ -302,7 +302,11 @@ function toast(msg) {
 // Show the current word, then move on after its display time.
 function tick() {
   const ws = words(state.i);
-  if (state.w >= ws.length) return pause();
+  if (state.w >= ws.length) {
+    pause();
+    if (state.i === items.length - 1) reminders.finishedChapter();
+    return;
+  }
   update();
   nextWordIn(delayFor(ws, state.w));
 }
@@ -320,6 +324,7 @@ function play(hold = 0) {
   if (state.w >= words(state.i).length) state.w = 0; // replay a finished paragraph
   state.playing = true;
   update();
+  reminders.reading();
   nextWordIn(hold + delayFor(words(state.i), state.w));
 }
 
@@ -376,6 +381,8 @@ function go(dir) {
     renderAll();
     save();
     if (isText(target)) play(PARAGRAPH_HOLD_MS);
+    // Moving on to the next chapter's title card, or to a picture that ends the book.
+    else if (dir > 0 && (items[target].kind === 'chapter' || target === items.length - 1)) reminders.finishedChapter();
     void track.offsetHeight; // apply the styles before turning fades back on
     track.classList.remove('instant');
   });
@@ -488,7 +495,7 @@ feed.addEventListener('wheel', (e) => {
 }, { passive: false });
 
 document.addEventListener('keydown', (e) => {
-  if (!book || screen !== 'reader' || chaptersDialog.open || !help.hidden) return;
+  if (!book || screen !== 'reader' || chaptersDialog.open || $('#reminders').open || !help.hidden) return;
   const actions = {
     ' ': toggle,
     ArrowDown: () => go(1),
@@ -1005,6 +1012,7 @@ function init() {
   $('#homeSnail').append(heroSnail);
   $('#titleSnail').append(heroSnail.cloneNode(true));
   $('#previewSnail').append(heroSnail.cloneNode(true));
+  $('#remindersSnail').append(heroSnail.cloneNode(true));
 
   const requested = new URLSearchParams(location.search).get('book');
   let start;
@@ -1031,9 +1039,51 @@ const nativeApp = window.Capacitor?.Plugins?.App;
 if (isNativeApp && nativeApp) {
   nativeApp.addListener('backButton', () => {
     if (chaptersDialog.open) chaptersDialog.close();
+    else if ($('#reminders').open) $('#reminders').close();
     else if (!help.hidden) $('#helpOk').click();
     else if (screen === 'home') nativeApp.minimizeApp();
     else if (screen === 'reader') $('#readerBack').click();
     else history.back();
+  });
+}
+
+// ---------- Reminders (iOS and Android apps only; see reminders.js) ----------
+// What a reminder needs to know about the open book.
+function readingSnapshot() {
+  if (!book) return null;
+  const p = items[state.i];
+  const inChapter = p.wordsBefore + Math.min(state.w, words(state.i).length);
+  const sum = (list) => list.reduce((a, b) => a + b, 0);
+  return {
+    id: bookId,
+    title: book.title,
+    chapter: book.chapters[p.ci].title,
+    percent: (state.i / Math.max(1, items.length - 1)) * 100,
+    finished: state.i === items.length - 1,
+    chapterLeft: chapterWords[p.ci] - inChapter,
+    bookLeft: sum(chapterWords.slice(p.ci)) - inChapter,
+    wpm: state.wpm,
+  };
+}
+
+function openFromReminder(id) {
+  if (chaptersDialog.open) chaptersDialog.close();
+  if (screen === 'reader' && bookId === id) return;
+  const s = { screen: 'reader', book: id };
+  if (screen === 'reader') { history.replaceState(s, '', readerUrl(id)); route(s); }
+  else navigate(s, readerUrl(id));
+}
+
+if (isNativeApp) {
+  // Stop on the current word when the app is left, so it's still there on the way back.
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) return;
+    if (state.playing) pause();
+    reminders.leaving();
+  });
+  reminders.start({
+    native: window.Capacitor.Plugins?.LocalNotifications,
+    getSnapshot: readingSnapshot,
+    openBook: openFromReminder,
   });
 }

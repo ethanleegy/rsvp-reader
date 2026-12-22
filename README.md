@@ -73,3 +73,17 @@ npx cap sync
 - **iOS** needs the full Xcode app. `npx cap open ios` opens the project; pick a simulator and press Run. The iOS project uses Swift Package Manager, so CocoaPods isn't needed.
 
 Inside the apps the service worker is skipped (every file ships with the app), and Android's back button steps back through the reader, book list and menu.
+
+### Reminders
+
+The apps can send reading reminders. The phone schedules them itself, so there's no server, and the web version doesn't have them.
+
+**To change how often they come or what they say, edit [`web/reminder-settings.js`](web/reminder-settings.js)**, then run `npx cap sync` and rebuild. The scheduling itself is in `web/reminders.js`.
+
+| Reminder | When |
+|---|---|
+| Daily read | Each day they haven't read, up to 3 in a row |
+| Nearly done | 2 days after leaving a book that's at least 80% read, once per book |
+| We miss you | 7 days after they last read, then nothing until they read again |
+
+Readers are asked once, after their first finished chapter or story. After that, **Reminders** on the main menu changes the time or turns them off.
