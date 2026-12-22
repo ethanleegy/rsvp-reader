@@ -8,6 +8,7 @@
 // them lets the run end by itself.
 const REMINDERS_KEY = 'rsvp:reminders';
 const REMINDER_FIRST_ID = 7000; // notification ids: 7000, 7001...
+const REMINDER_SKIP_MS = 5000;  // a reminder due while the app is open is dropped this long beforehand
 
 const reminders = (() => {
   // on, time, asked, since (when switched on), lastRead, nudged ({ bookId: times }),
@@ -16,6 +17,7 @@ const reminders = (() => {
   let plugin = null;       // the native notifications plugin; null on the web
   let snapshot = () => null;
   let queue = Promise.resolve();
+  let skipTimer = null;
 
   const persist = () => store.set(REMINDERS_KEY, saved);
   const dayStart = (t) => new Date(t).setHours(0, 0, 0, 0);
@@ -23,6 +25,7 @@ const reminders = (() => {
   // `time` ("20:30") on the day `days` after `from`. Goes through the calendar, not
   // 24-hour steps, so clock changes don't shift it.
   function dateAt(from, days, time) {
+    if (REMINDERS.testDayMinutes) return from + days * REMINDERS.testDayMinutes * 60000;
     const [h, m] = time.split(':').map(Number);
     const d = new Date(from);
     d.setDate(d.getDate() + days);
@@ -47,7 +50,8 @@ const reminders = (() => {
     const usable = templates.filter((t) => [...t.matchAll(/\{(\w+)\}/g)].every(([, key]) => values[key]));
     if (!usable.length) return null;
     const d = new Date(at);
-    const day = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+    const day = REMINDERS.testDayMinutes ? Math.floor(at / (REMINDERS.testDayMinutes * 60000))
+      : Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
     return usable[day % usable.length].replace(/\{(\w+)\}/g, (_, key) => values[key]);
   }
 
@@ -100,15 +104,44 @@ const reminders = (() => {
             title: REMINDERS.heading,
             body: r.body,
             schedule: { at: new Date(r.at), allowWhileIdle: true },
-            isExactNotification: false, // a few minutes late is fine, and exact alarms need a special permission
+            // Android may deliver it up to an hour or so late. Exact alarms need a permission that
+            // Google Play restricts, so only test builds use them.
+            isExactNotification: !!REMINDERS.testDayMinutes,
+            foreground: false,
             extra: { book: r.book },
           })),
         });
       }
-      saved.planned = next.map(({ kind, at, book: id }) => ({ kind, at, book: id }));
+      saved.planned = next.map(({ kind, at, book }, i) => ({ id: REMINDER_FIRST_ID + i, kind, at, book }));
       persist();
+      skipWhileOpen();
     }).catch((err) => console.warn('Reminders:', err));
     return queue;
+  }
+
+  // Nobody needs a reminder to open an app they're looking at: drop each one that comes due while
+  // it's open. The rest stay scheduled, so they still arrive if the phone closes the app.
+  function skipWhileOpen() {
+    clearTimeout(skipTimer);
+    const next = (saved.planned ?? []).find((r) => r.at - REMINDER_SKIP_MS > Date.now());
+    if (!next) return;
+    const wait = Math.min(next.at - REMINDER_SKIP_MS - Date.now(), 2 ** 31 - 1); // the longest a timer can run
+    skipTimer = setTimeout(() => {
+      if (!document.hidden && next.at - Date.now() <= REMINDER_SKIP_MS) {
+        saved.planned = saved.planned.filter((r) => r !== next);
+        persist();
+        queue = queue.then(() => plugin.cancel({ notifications: [{ id: next.id }] }))
+          .catch((err) => console.warn('Reminders:', err));
+      }
+      skipWhileOpen();
+    }, wait);
+  }
+
+  // Called when the app comes back to the front.
+  function opened() {
+    if (!plugin) return;
+    plugin.removeAllDeliveredNotifications().catch(() => {});
+    skipWhileOpen();
   }
 
   // Called whenever words start playing.
@@ -121,7 +154,7 @@ const reminders = (() => {
     saved.read = snapshot() ?? saved.read;
     persist();
     // The first reading of the day must cancel today's reminder straight away. Later changes wait for leaving().
-    if (saved.on && (!before || dayStart(before) !== dayStart(now) || last !== saved.read?.id)) {
+    if (saved.on && (!before || REMINDERS.testDayMinutes || dayStart(before) !== dayStart(now) || last !== saved.read?.id)) {
       sync();
       plugin.removeAllDeliveredNotifications().catch(() => {});
     }
@@ -208,5 +241,5 @@ const reminders = (() => {
     sync();
   }
 
-  return { start, reading, leaving, finishedChapter, plan };
+  return { start, reading, opened, leaving, finishedChapter, plan };
 })();

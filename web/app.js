@@ -1077,7 +1077,7 @@ function openFromReminder(id) {
 if (isNativeApp) {
   // Stop on the current word when the app is left, so it's still there on the way back.
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) return;
+    if (!document.hidden) { reminders.opened(); return; }
     if (state.playing) pause();
     reminders.leaving();
   });
