@@ -30,6 +30,8 @@
       <button id="classicsBtn" class="menu-btn primary">Read the classics</button>
       <button id="uploadBtn" class="menu-btn" aria-describedby="uploadNote">Upload your own</button>
       <p id="uploadNote" class="menu-note">Coming soon</p>
+      <!-- Shown in the iOS and Android apps only (see reminders.js) -->
+      <button id="remindersBtn" class="link-btn" hidden>Reminders</button>
     </nav>
   </section>
 
@@ -145,6 +147,19 @@
     <ol id="chapterList"></ol>
   </dialog>
 
+  <!-- Offers reminders after the first finished chapter, and is their settings screen (see reminders.js) -->
+  <dialog id="reminders" class="reminders" aria-labelledby="remindersTitle">
+    <div class="reminders-body">
+      <div id="remindersSnail" class="reminders-snail" aria-hidden="true"></div>
+      <h2 id="remindersTitle"></h2>
+      <p id="remindersText"></p>
+      <label class="reminders-time">Remind me at <input id="remindersTime" type="time" required></label>
+      <p id="remindersNote" class="reminders-note" role="alert" hidden>Notifications are blocked for Snailspace. Allow them in your phone's settings, then try again.</p>
+      <button id="remindersYes" class="play-text" autofocus></button>
+      <button id="remindersNo" class="link-btn"></button>
+    </div>
+  </dialog>
+
   <div id="help" class="help" hidden>
     <div class="help-card">
       <h2>How to read</h2>
@@ -160,6 +175,8 @@
     </div>
   </div>
 
+  <script src="reminder-settings.js"></script>
+  <script src="reminders.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

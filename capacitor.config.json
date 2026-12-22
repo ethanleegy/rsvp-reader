@@ -2,5 +2,11 @@
   "appId": "com.snailspace.reader",
   "appName": "Snailspace",
   "webDir": "web",
-  "backgroundColor": "#0f0f10"
+  "backgroundColor": "#0f0f10",
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_snail",
+      "iconColor": "#D62828"
+    }
+  }
 }

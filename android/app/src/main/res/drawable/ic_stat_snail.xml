@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status bar icon for reminders: a plain white snail (Android ignores any colour here). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M2,20 Q1.6,18.8 3.4,18.7 L14,18.2 Q16.4,17.8 17.2,15 Q18,11.4 19.6,11.4 Q21.4,11.4 21.4,13.6 L21.2,18 Q21.2,20 19.4,20 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M10,5.6 A6,6 0 1,1 10,17.6 A6,6 0 1,1 10,5.6 Z M10,8.4 A3.2,3.2 0 1,0 10,14.8 A3.2,3.2 0 1,0 10,8.4 Z M10,10.1 A1.5,1.5 0 1,1 10,13.1 A1.5,1.5 0 1,1 10,10.1 Z" />
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.2"
+        android:strokeLineCap="round"
+        android:pathData="M18.9,12 L18,7.4 M20.4,12 L22,7.8" />
+</vector>

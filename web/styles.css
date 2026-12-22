@@ -1021,3 +1021,49 @@ dialog ol button[aria-current] { color: var(--accent); font-weight: 600; }
   color: var(--on-accent);
   font-weight: 600;
 }
+
+/* ---------- Reminders card ---------- */
+
+.link-btn {
+  padding: 10px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.reminders { width: min(100% - 32px, 360px); }
+
+.reminders-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 24px 20px 12px;
+  text-align: center;
+}
+
+.reminders-snail { width: 110px; margin: 0 auto; }
+.reminders-snail .snail-svg { position: static; display: block; width: 100%; height: auto; transform: none; }
+.reminders-body h2, .reminders-body p { margin: 0; }
+.reminders-body h2 { font-size: 1.3rem; }
+.reminders-body p { color: var(--muted); line-height: 1.45; }
+.reminders-body .reminders-note { color: var(--accent); }
+
+.reminders-time {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.reminders-time input {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  color-scheme: dark light;
+}
