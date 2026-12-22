@@ -87,3 +87,16 @@ The apps can send reading reminders. The phone schedules them itself, so there's
 | We miss you | 7 days after they last read, then nothing until they read again |
 
 Readers are asked once, after their first finished chapter or story. After that, **Reminders** on the main menu changes the time or turns them off.
+
+## Reels (TikTok, Instagram, Shorts)
+
+`scripts/` also makes 9:16 promo reels from frame-perfect recordings of the web app (the `snailspace-reels` Claude skill drives it):
+
+```bash
+npm install && npx playwright install chromium   # once; also needs ffmpeg
+npm run measure -- alice-in-wonderland 400       # the app's real reading time at a speed
+npm run film -- tell-tale                         # films the takes in reel-plans/<plan>.yml → clips/
+npm run reel -- tell-tale                         # edits them into reels/<plan>/<plan>_9x16.mp4
+```
+
+A plan in `reel-plans/` lists the takes to film (book, speed, where to start, how long, scripted taps) and the edit (hook, captions per beat, colours, end card, post caption). The recorder runs the app on a fake clock, so the footage never drops frames and every timer and reading time on screen is the app's own timing. `clips/` and `reels/` are ignored by git.

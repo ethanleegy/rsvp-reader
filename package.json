@@ -6,7 +6,11 @@
   "scripts": {
     "sync": "cap sync",
     "android": "cap run android",
-    "ios": "cap open ios"
+    "ios": "cap open ios",
+    "film": "node scripts/film-app.mjs",
+    "reel": "node scripts/make-reel.mjs",
+    "vo": "node scripts/vo-timing.mjs",
+    "measure": "node scripts/measure-book.mjs"
   },
   "dependencies": {
     "@capacitor/android": "8.7.1",
@@ -16,6 +20,8 @@
     "@capacitor/local-notifications": "8.3.2"
   },
   "devDependencies": {
-    "@capacitor/cli": "8.7.1"
+    "@capacitor/cli": "8.7.1",
+    "js-yaml": "^4.1.0",
+    "playwright": "^1.49.0"
   }
 }
