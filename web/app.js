@@ -61,6 +61,7 @@ let chapterStart = [];    // index of each chapter's title card
 let chapterLength = [];   // text paragraphs per chapter
 let chapterWords = [];    // words per chapter (each item also records wordsBefore it in its chapter)
 let timer = null;
+const isNativeApp = !!window.Capacitor?.isNativePlatform?.();
 const state = { i: 0, w: 0, wpm: WPM_DEFAULT, playing: false, busy: false };
 
 // ---------- Storage (best effort; private mode may throw) ----------
@@ -304,7 +305,7 @@ function tick() {
   const ws = words(state.i);
   if (state.w >= ws.length) {
     pause();
-    if (state.i === items.length - 1) reminders.finishedChapter();
+    if (state.i === items.length - 1) habit.offer('chapter');
     return;
   }
   update();
@@ -313,7 +314,7 @@ function tick() {
 
 function nextWordIn(ms) {
   clearTimeout(timer);
-  timer = setTimeout(() => { state.w++; tick(); }, ms);
+  timer = setTimeout(() => { reminders.word(ms); state.w++; tick(); }, ms);
 }
 
 // hold: extra time on the first word so the eye can settle on it.
@@ -340,6 +341,7 @@ function pause() {
   if (!book) return;
   update();
   save();
+  reminders.paused();
 }
 
 const toggle = () => (state.playing ? pause() : play());
@@ -382,7 +384,7 @@ function go(dir) {
     save();
     if (isText(target)) play(PARAGRAPH_HOLD_MS);
     // Moving on to the next chapter's title card, or to a picture that ends the book.
-    else if (dir > 0 && (items[target].kind === 'chapter' || target === items.length - 1)) reminders.finishedChapter();
+    else if (dir > 0 && (items[target].kind === 'chapter' || target === items.length - 1)) habit.offer('chapter');
     void track.offsetHeight; // apply the styles before turning fades back on
     track.classList.remove('instant');
   });
@@ -495,7 +497,7 @@ feed.addEventListener('wheel', (e) => {
 }, { passive: false });
 
 document.addEventListener('keydown', (e) => {
-  if (!book || screen !== 'reader' || chaptersDialog.open || $('#reminders').open || !help.hidden) return;
+  if (!book || screen !== 'reader' || chaptersDialog.open || habit.open || !help.hidden) return;
   const actions = {
     ' ': toggle,
     ArrowDown: () => go(1),
@@ -552,8 +554,8 @@ $('#helpOk').addEventListener('click', () => { help.hidden = true; store.set('rs
 // ---------- Screens: main menu → book picker → book preview → reader ----------
 // Each screen is a history entry, so the browser's back button and Android's back
 // button both step back through them. The reader's URL is ?book=<id>, so links to a
-// book still open straight into it; a preview is #classics/<id>.
-const screens = { home: $('#home'), library: $('#library'), preview: $('#preview') };
+// book still open straight into it; a preview is #classics/<id>, and Settings is #settings.
+const screens = { home: $('#home'), library: $('#library'), preview: $('#preview'), settings: $('#settings') };
 let screen = null;
 let catalog = null;
 
@@ -575,6 +577,7 @@ function show(name) {
     case 'reader>preview': ringWipe({ from: $('#previewSnail'), run: 1, dir: -1, swap, reveal: 'preview', leave: readerParts() }); break;
     default: finishTransition(); swap();
   }
+  if (name === 'library' && prev === 'preview') habit.atLibrary(); // a break in reading: maybe offer habit setup
   if (name !== 'reader') document.title = 'Snailspace: Speed Reading';
   else if (book) document.title = `${book.title} · Snailspace`;
 }
@@ -752,13 +755,17 @@ function route(s) {
   } else if (s?.screen === 'library') {
     renderLibrary();
     show('library');
+  } else if (s?.screen === 'settings') {
+    show('settings');
+    habit.showSettings();
   } else {
     show('home');
   }
 }
 
-window.addEventListener('popstate', (e) => route(e.state));
+window.addEventListener('popstate', (e) => { habit.close(); route(e.state); });
 
+const settingsUrl = () => `${location.pathname}#settings`;
 const libraryUrl = () => `${location.pathname}#classics`;
 const previewUrl = (id) => `${location.pathname}#classics/${id}`;
 const readerUrl = (id) => `${location.pathname}?book=${id}`;
@@ -767,6 +774,12 @@ const readerUrl = (id) => `${location.pathname}?book=${id}`;
 $('#classicsBtn').addEventListener('click', () => screen === 'home' && navigate({ screen: 'library', from: 'home' }, libraryUrl()));
 $('#libraryBack').addEventListener('click', () => {
   if (screen !== 'library') return;
+  if (history.state?.from === 'home') history.back();
+  else { history.replaceState({ screen: 'home' }, '', location.pathname); route(history.state); }
+});
+$('#settingsBtn').addEventListener('click', () => screen === 'home' && navigate({ screen: 'settings', from: 'home' }, settingsUrl()));
+$('#settingsBack').addEventListener('click', () => {
+  if (screen !== 'settings') return;
   if (history.state?.from === 'home') history.back();
   else { history.replaceState({ screen: 'home' }, '', location.pathname); route(history.state); }
 });
@@ -1012,23 +1025,42 @@ function init() {
   $('#homeSnail').append(heroSnail);
   $('#titleSnail').append(heroSnail.cloneNode(true));
   $('#previewSnail').append(heroSnail.cloneNode(true));
-  $('#remindersSnail').append(heroSnail.cloneNode(true));
+  $('#habitSnail').append(heroSnail.cloneNode(true));
 
   const requested = new URLSearchParams(location.search).get('book');
   let start;
   if (requested && /^[\w-]+$/.test(requested)) start = { screen: 'reader', book: requested };
   else if (/^#classics\/[\w-]+$/.test(location.hash)) start = { screen: 'preview', book: location.hash.slice(10) };
   else if (location.hash === '#classics') start = { screen: 'library' };
+  else if (location.hash === '#settings') start = { screen: 'settings' };
   else start = { screen: 'home' };
   history.replaceState(start, '', location.pathname + location.search + location.hash);
   route(start);
 }
 
+reminders.start({
+  native: isNativeApp ? window.Capacitor.Plugins?.LocalNotifications : null,
+  getSnapshot: readingSnapshot,
+  openBook: openFromReminder,
+  onChange: () => habit.update(),
+});
+habit.start();
 init();
+if (screen !== 'reader') habit.offer('opened');
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) {
+    reminders.opened();
+    if (isNativeApp) habit.offer('opened');
+    return;
+  }
+  // In the apps, stop on the current word when the app is left, so it's still there on the way back.
+  if (isNativeApp && state.playing) pause();
+  reminders.leaving();
+});
 
 // Offline support for the installed web app (see sw.js). Inside the iOS and Android apps
 // every file already ships with the app, so the service worker would only add stale copies.
-const isNativeApp = !!window.Capacitor?.isNativePlatform?.();
 if ('serviceWorker' in navigator && !isNativeApp) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
@@ -1039,16 +1071,17 @@ const nativeApp = window.Capacitor?.Plugins?.App;
 if (isNativeApp && nativeApp) {
   nativeApp.addListener('backButton', () => {
     if (chaptersDialog.open) chaptersDialog.close();
-    else if ($('#reminders').open) $('#reminders').close();
+    else if (habit.open) habit.back();
     else if (!help.hidden) $('#helpOk').click();
     else if (screen === 'home') nativeApp.minimizeApp();
     else if (screen === 'reader') $('#readerBack').click();
+    else if (screen === 'settings') $('#settingsBack').click();
     else history.back();
   });
 }
 
-// ---------- Reminders (iOS and Android apps only; see reminders.js) ----------
-// What a reminder needs to know about the open book.
+// ---------- Habit and reminders (see habit.js and reminders.js) ----------
+// What reminders and Settings need to know about the open book.
 function readingSnapshot() {
   if (!book) return null;
   const p = items[state.i];
@@ -1062,28 +1095,16 @@ function readingSnapshot() {
     finished: state.i === items.length - 1,
     chapterLeft: chapterWords[p.ci] - inChapter,
     bookLeft: sum(chapterWords.slice(p.ci)) - inChapter,
+    chaptersLeft: chapterWords.filter((n, ci) => n && (ci > p.ci || (ci === p.ci && n > inChapter))).length,
     wpm: state.wpm,
   };
 }
 
 function openFromReminder(id) {
   if (chaptersDialog.open) chaptersDialog.close();
+  habit.close();
   if (screen === 'reader' && bookId === id) return;
   const s = { screen: 'reader', book: id };
   if (screen === 'reader') { history.replaceState(s, '', readerUrl(id)); route(s); }
   else navigate(s, readerUrl(id));
-}
-
-if (isNativeApp) {
-  // Stop on the current word when the app is left, so it's still there on the way back.
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) { reminders.opened(); return; }
-    if (state.playing) pause();
-    reminders.leaving();
-  });
-  reminders.start({
-    native: window.Capacitor.Plugins?.LocalNotifications,
-    getSnapshot: readingSnapshot,
-    openBook: openFromReminder,
-  });
 }

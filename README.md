@@ -74,21 +74,27 @@ npx cap sync
 
 Inside the apps the service worker is skipped (every file ships with the app), and Android's back button steps back through the reader, book list and menu.
 
-### Reminders
+### Habit setup, Settings and reminders
 
-The apps can send reading reminders. The phone schedules them itself, so there's no server, and the web version doesn't have them.
+Readers choose when, how much and which days they read. **Settings** on the main menu shows it as a sentence ("I'll read 5 minutes at bedtime on weekdays.") with each part tappable, and what it adds up to in their current book. Changes save immediately.
 
-**To change how often they come or what they say, edit [`web/reminder-settings.js`](web/reminder-settings.js)**, then run `npx cap sync` and rebuild. The scheduling itself is in `web/reminders.js`.
+**Habit setup** asks for the same three things once, after about 3 minutes of total reading or a finished chapter or story. It waits for a break: the end of a chapter or story, going back to the book list, or the next time the app is opened. After "Not now" it never asks again.
+
+The iOS and Android apps can also send reminders. The phone schedules them itself, so there's no server. The web version has the plan but no reminders.
+
+**To change the choices, preset times, wording or reminder timing, edit [`web/reminder-settings.js`](web/reminder-settings.js)**, then run `npx cap sync` and rebuild. The scheduling is in `web/reminders.js` and the screens are in `web/habit.js`.
 
 | Reminder | When |
 |---|---|
-| Daily read | Each day they haven't read, up to 3 in a row |
+| Daily read | Each chosen day they haven't read, up to 3 in a row |
 | Nearly done | 2 days after leaving a book that's at least 80% read, once per book |
 | We miss you | 7 days after they last read, then nothing until they read again |
 
-A reminder that comes due while the app is open on screen is skipped.
-
-Readers are asked once, after their first finished chapter or story. After that, **Reminders** on the main menu changes the time or turns them off.
+- There's at most one a day, only on chosen days, and none on a day they've read. Nearly done and We miss you wait for the next chosen day if they land on another one.
+- If two land on the same day, Nearly done replaces the daily read, and We miss you waits for the next chosen day. We miss you also never replaces the first daily read, so someone who reads once a week isn't told they've been away after missing one day.
+- Each reminder has its own switch, and **Remind me** turns them all on or off. Turning it on starts a new count.
+- A reminder that comes due while the app is open on screen is skipped.
+- To test on a phone, set `testDayMinutes` so each "day" lasts a few minutes. Set it back to 0 before a release.
 
 ## Reels (TikTok, Instagram, Shorts)
 
