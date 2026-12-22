@@ -76,6 +76,7 @@ const REMINDERS = {
   timeAllowance: 1.3,
 
   // For testing on a phone: makes each "day" last this many minutes, so the whole run plays out
-  // in one sitting (the chosen time is ignored). Must be 0 in the version people download.
+  // in one sitting (the chosen time is ignored). On Android that also needs the
+  // USE_EXACT_ALARM permission in AndroidManifest.xml. Must be 0 in the version people download.
   testDayMinutes: 0,
 };

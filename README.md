@@ -86,4 +86,6 @@ The apps can send reading reminders. The phone schedules them itself, so there's
 | Nearly done | 2 days after leaving a book that's at least 80% read, once per book |
 | We miss you | 7 days after they last read, then nothing until they read again |
 
+A reminder that comes due while the app is open on screen is skipped.
+
 Readers are asked once, after their first finished chapter or story. After that, **Reminders** on the main menu changes the time or turns them off.
