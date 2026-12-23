@@ -185,19 +185,50 @@
 
   <!-- Habit setup, and each of its choices when opened from Settings (see habit.js) -->
   <dialog id="habit" class="habit" aria-labelledby="habitTitle">
-    <div id="habitScroll" class="habit-scroll">
-      <div id="habitSnail" class="habit-snail" aria-hidden="true"></div>
-      <p id="habitOpening" class="habit-opening" tabindex="-1"></p>
-      <p id="habitStep" class="habit-step"></p>
-      <h2 id="habitTitle" tabindex="-1"></h2>
-      <div id="habitBody"></div>
-      <p id="habitPayoff" class="payoff" role="status"></p>
-    </div>
-    <div class="habit-actions">
-      <button id="habitNext" type="button" class="play-text"></button>
-      <div class="habit-more">
-        <button id="habitBack" type="button" class="link-btn"></button>
-        <button id="habitNo" type="button" class="link-btn"></button>
+    <div id="habitCard" class="habit-card">
+      <div id="habitSnail" class="habit-snail" aria-hidden="true">
+        <!-- What the snail has at each reading moment, drawn in the snail's own coordinates.
+             `prop-` is followed by the moment's id in reminder-settings.js. -->
+        <svg class="snail-props" viewBox="-4 0 212 150">
+          <g class="prop prop-coffee">
+            <g class="steam"><path d="M206 86 Q199 78 206 70 T206 54"/><path class="steam2" d="M224 86 Q217 78 224 70 T224 54"/></g>
+            <g class="mug">
+              <path class="ink-line" d="M238 107 h5 a9 9 0 0 1 0 19 h-7"/>
+              <path class="paper" d="M193 98 H238 V124 A16 16 0 0 1 222 140 H209 A16 16 0 0 1 193 124 Z"/>
+              <path class="red-line" d="M198 117 H233"/>
+            </g>
+          </g>
+          <g class="prop prop-commute">
+            <g class="briefcase">
+              <path class="ink-line" d="M187 104 V97 A6 6 0 0 1 193 91 H207 A6 6 0 0 1 213 97 V104"/>
+              <rect class="red" x="167" y="104" width="66" height="37" rx="7"/>
+              <path class="ink-line thin" d="M167 119 H233"/>
+              <rect class="paper thin" x="194" y="114" width="12" height="11" rx="2"/>
+            </g>
+          </g>
+          <g class="prop prop-lunch">
+            <g class="chopsticks">
+              <g class="noodles"><path d="M206 74 Q201 84 206 92 T206 108"/><path d="M213 72 Q208 83 213 92 T213 108"/><path d="M220 70 Q215 82 220 92 T220 108"/></g>
+              <path class="ink-line" d="M197 77 L262 44 M200 69 L258 32"/>
+            </g>
+            <path class="paper" d="M187 97 L200 90 L213 97 L226 90 L245 97 L238 141 H194 Z"/>
+            <path class="red-line" d="M203 112 Q216 111 216 105 Q216 111 229 112 M206 122 H226 M209 112 V131 M223 112 V131 M203 131 H229"/>
+          </g>
+        </svg>
+      </div>
+      <div id="habitScroll" class="habit-scroll">
+        <p id="habitOpening" class="habit-opening" tabindex="-1"></p>
+        <p id="habitStep" class="habit-step"></p>
+        <h2 id="habitTitle" tabindex="-1"></h2>
+        <div id="habitBody"></div>
+        <p id="habitPayoff" class="payoff" role="status"></p>
+      </div>
+      <div class="habit-actions">
+        <button id="habitNext" type="button" class="play-text"></button>
+        <div class="habit-more">
+          <button id="habitBack" type="button" class="link-btn"></button>
+          <button id="habitNo" type="button" class="link-btn"></button>
+        </div>
       </div>
     </div>
   </dialog>

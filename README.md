@@ -89,6 +89,8 @@ Readers choose when, how much and which days they read. **Settings** on the main
 
 **Habit setup** asks for the same three things once, after about 3 minutes of total reading or a finished chapter or story. It waits for a break: the end of a chapter or story, going back to the book's page or the book list, or the next time the app is opened. After "Not now" it never asks again.
 
+Its cards are all one size and fly in from the right on **Next** and from the left on **Back**. The snail has a coffee, a takeaway or a briefcase to match the reading moment, and dozes at bedtime. The drawings are in `#habitSnail` in `web/index.html` and their animations are in `web/styles.css`. With reduced motion set, everything stays still.
+
 The iOS and Android apps can also send reminders. The phone schedules them itself, so there's no server. The web version has the plan but no reminders.
 
 **To change the choices, preset times, wording or reminder timing, edit [`web/reminder-settings.js`](web/reminder-settings.js)**, then run `npx cap sync` and rebuild. The scheduling is in `web/reminders.js` and the screens are in `web/habit.js`.
