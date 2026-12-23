@@ -10,6 +10,7 @@ const habit = (() => {
   const KINDS = ['daily', 'nearlyDone', 'missYou'];
   const STEPS = ['when', 'amount', 'days', 'plan'];
   const OPEN_DELAY_MS = 300; // a beat between arriving on a page and setup appearing
+  const SLIDE_MS = 460;      // one card flying out and the next one in
 
   const fill = (template, values) => template.replace(/\{(\w+)\}/g, (_, key) => values[key]);
   const capital = (text) => text[0].toUpperCase() + text.slice(1);
@@ -172,7 +173,46 @@ const habit = (() => {
     blocked: () => `<p class="habit-text">${esc(HABIT.setup.blocked)}</p>`,
   };
 
+  // Where a card sits in the row: the steps in order, then a choice opened from the plan, then "blocked".
+  const place = () => (step === 'blocked' ? STEPS.length + 1 : single ? STEPS.length : STEPS.indexOf(step));
+
+  // Sends a copy of the current card off one side; the real card, by then showing the next step,
+  // comes in from the other. Returns the function that starts it.
+  let sliding = [];
+  function prepareSlide() {
+    sliding.forEach((a) => a.finish()); // a quick second tap: the last slide ends here
+    if (!dialog().open || reducedMotion()) return () => {};
+    const card = $('#habitCard');
+    const old = card.cloneNode(true);
+    const scrolled = $('#habitScroll').scrollTop;
+    const from = place();
+    old.inert = true;
+    old.classList.add('leaving');
+    [old, ...old.querySelectorAll('[id], [name]')].forEach((el) => { el.removeAttribute('id'); el.removeAttribute('name'); });
+    return () => {
+      const side = place() < from ? -1 : 1;
+      card.after(old);
+      old.querySelector('.habit-scroll').scrollTop = scrolled;
+      const opts = { duration: SLIDE_MS, easing: 'cubic-bezier(.4, .1, .2, 1)' };
+      const out = old.animate([{ transform: 'none' }, { transform: `translateX(${-100 * side}vw)` }], opts);
+      out.onfinish = () => old.remove();
+      sliding = [out, card.animate([{ transform: `translateX(${100 * side}vw)` }, { transform: 'none' }], opts)];
+    };
+  }
+
+  // The snail has a coffee, a briefcase or a takeaway to match the reading moment, and dozes at bedtime.
+  // Moments without a drawing in index.html get the plain snail.
+  function dressSnail() {
+    const el = $('#habitSnail');
+    const moment = momentOf(planNow())?.id ?? '';
+    if (el.dataset.moment === moment) return;
+    el.dataset.moment = moment;
+    el.classList.toggle('has-prop', !!moment && !!el.querySelector(`.prop-${CSS.escape(moment)}`));
+    el.querySelector('.snail-svg').setAttribute('class', `snail-svg pose-${moment === 'bedtime' ? 'sleepy' : 'idle'}`);
+  }
+
   function showStep(name, { alone = false } = {}) {
+    const slide = prepareSlide();
     step = name;
     single = alone;
     const { setup } = HABIT;
@@ -180,7 +220,8 @@ const habit = (() => {
     const inSetup = !!draft && !single && n >= 0;
     const first = inSetup && n === 0;
 
-    $('#habitSnail').hidden = !(first || step === 'plan' || step === 'blocked');
+    $('#habitCard').dataset.step = step;
+    $('#habitCard').classList.toggle('in-setup', !!draft || step === 'blocked');
     $('#habitStep').hidden = !inSetup || step === 'plan';
     $('#habitStep').textContent = fill(setup.step, { n: n + 1, total: STEPS.length - 1 });
     $('#habitOpening').hidden = !first;
@@ -199,19 +240,21 @@ const habit = (() => {
     if (!dialog().open) dialog().showModal();
     $('#habitScroll').scrollTop = 0;
     $(first ? '#habitOpening' : '#habitTitle').focus({ preventScroll: true });
+    slide();
   }
 
   // Bring everything on the current step in line with the choices, without rebuilding it.
   function refresh() {
     const p = planNow();
+    dressSnail();
     const note = $('#habitPayoff');
     const text = ['amount', 'days', 'plan'].includes(step) ? payoff(p) : '';
     note.hidden = !text;
     if (note.textContent !== text) note.textContent = text; // only read out when it changes
     if (step === 'plan') showSentence($('#habitBody .plan-sentence'), p);
     if (step === 'days') {
-      $('.day-picks').hidden = !pickingDays;
-      document.querySelectorAll('.day-pick input').forEach((box) => { box.checked = p.days.includes(Number(box.value)); });
+      $('#habitBody .day-picks').hidden = !pickingDays;
+      document.querySelectorAll('#habitBody .day-pick input').forEach((box) => { box.checked = p.days.includes(Number(box.value)); });
     }
   }
 

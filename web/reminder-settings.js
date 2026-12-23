@@ -77,7 +77,8 @@ const REMINDERS = {
 
 const HABIT = {
   // Reading moments to pick from, on a 24-hour clock. Picking one fills in its time, which the reader can adjust.
-  // `phrase` is how it reads in the plan sentence.
+  // `phrase` is how it reads in the plan sentence. The snail's coffee, takeaway and briefcase go with the ids
+  // (see `prop-coffee` in index.html); a new id gets the plain snail.
   moments: [
     { id: 'coffee', name: 'Morning coffee', time: '07:30', phrase: 'over morning coffee' },
     { id: 'lunch', name: 'Lunch', time: '12:30', phrase: 'at lunch' },
