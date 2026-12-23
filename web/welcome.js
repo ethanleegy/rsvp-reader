@@ -13,7 +13,7 @@ const WELCOME = {
   wpm: 200,              // how fast the snail talks; slower than reading, since it's their first time
 
   greeting: 'hi! welcome to Snailspace!',
-  next: 'tap to continue',
+  next: 'tap to continue',  // shown at the bottom of the screen, not said by the snail
   question: 'what type of books interest you?',
   goodbye: 'happy scrolling!',
 
@@ -32,6 +32,7 @@ const welcome = (() => {
   const KEY = 'rsvp:welcome';
   const ARRIVE_MS = 900;      // the snail running in
   const SENTENCE_EXTRA = 1.6; // longer on the last word of a sentence, in words' worth of time
+  const GLIDE_MS = 320;       // the words and snail moving up to make room for the choices
   const DASH_MS = 620;        // the snail running off
   const BLACK_AFTER_MS = 260; // how far into its run the screen starts going dark
   const BLACK_MS = 420;
@@ -86,17 +87,34 @@ const welcome = (() => {
   }
 
   // Leaves the whole line on screen where the words were, for anyone who missed some.
+  // `next` is the instruction at the bottom of the screen.
   function settle(text, next = '') {
-    $('#welcomeText').textContent = text;
-    $('#welcomeNext').textContent = next;
+    $('#welcomeLine').textContent = text;
     $('#welcomeLine').disabled = !next; // without one there's nothing to tap, so it's only text
     $('#welcomeLine').hidden = false;
+    $('#welcomeNext').textContent = next;
+    $('#welcomeNext').hidden = !next;
+  }
+
+  // Shows or hides the choices. The words and the snail slide to their new place instead of jumping.
+  let glides = [];
+  function showChoices(on) {
+    const words = $('.welcome-middle');
+    const from = words.getBoundingClientRect().top;
+    glides.forEach((a) => a.cancel());
+    glides = [];
+    $('#welcomeChoices').hidden = !on;
+    const by = from - words.getBoundingClientRect().top;
+    if (!by || reducedMotion()) return Promise.resolve();
+    glides = [words, box()].map((el) => el.animate([{ transform: `translateY(${by}px)` }, { transform: 'none' }],
+      { duration: GLIDE_MS, easing: 'ease-out' }));
+    return new Promise((done) => setTimeout(done, GLIDE_MS));
   }
 
   async function start() {
     const me = ++run;
     onTap = null;
-    $('#welcomeLine').hidden = $('#welcomeWord').hidden = true;
+    $('#welcomeLine').hidden = $('#welcomeWord').hidden = $('#welcomeNext').hidden = true;
     $('#welcomeChoices').hidden = true;
     $('#welcomeSpoken').textContent = '';
     box().style.visibility = '';
@@ -114,18 +132,17 @@ const welcome = (() => {
     }
     pose('idle');
     if (!await say(WELCOME.greeting)) return;
-    if (!hurried && !await say(WELCOME.next)) return;
     settle(WELCOME.greeting, WELCOME.next);
-    $('#welcomeSpoken').textContent = `${WELCOME.greeting} ${WELCOME.next}`;
     $('#welcomeLine').focus({ preventScroll: true });
     onTap = ask;
   }
 
   async function ask() {
     onTap = null;
+    $('#welcomeNext').hidden = true;
     if (!await say(WELCOME.question)) return;
     settle(WELCOME.question);
-    $('#welcomeChoices').hidden = false;
+    showChoices(true);
     $('#welcomeChoices').querySelectorAll('button').forEach((b) => { b.disabled = false; b.classList.remove('picked'); });
     $('#welcomeChoices').focus({ preventScroll: true });
   }
@@ -137,8 +154,9 @@ const welcome = (() => {
     $('#welcomeChoices').querySelectorAll('button').forEach((b) => { b.disabled = true; });
     if (!reducedMotion()) await wait(260); // long enough to see which one they tapped
     if (me !== run) return;
-    $('#welcomeChoices').hidden = true;
-    if (!await say(WELCOME.goodbye)) return;
+    $('#welcomeLine').hidden = true;
+    await showChoices(false);
+    if (me !== run || !await say(WELCOME.goodbye)) return;
     if (reducedMotion()) { settle(WELCOME.goodbye); await wait(900); }
     if (me === run) leave();
   }

@@ -547,8 +547,8 @@ dialog ol button[aria-current] { color: var(--accent); font-weight: 600; }
 
 .welcome { overflow: hidden auto; }
 
-/* The words are exactly in the middle, with the snail above and the choices below. If the choices
-   don't fit, as with large text, the screen scrolls. */
+/* The words are exactly in the middle, with the snail under them. The choices go under the snail and
+   push both up if they need the room. If it still doesn't fit, as with large text, the screen scrolls. */
 .welcome-body {
   display: grid;
   grid-template-rows: minmax(min-content, 1fr) auto minmax(min-content, 1fr);
@@ -558,10 +558,12 @@ dialog ol button[aria-current] { color: var(--accent); font-weight: 600; }
   padding: 16px 20px 0;
 }
 
-.welcome-snail { position: relative; align-self: end; justify-self: center; width: min(44vw, 24vh, 190px); aspect-ratio: 212 / 150; }
+.welcome-below { grid-row: 3; display: grid; grid-template-rows: auto 1fr; row-gap: 20px; }
+
+.welcome-snail { position: relative; justify-self: center; width: min(44vw, 24vh, 190px); aspect-ratio: 212 / 150; }
 .welcome-snail .snail-svg { left: 0; bottom: 0; width: 100%; height: 100%; transition: none; }
 
-.welcome-middle { display: grid; align-items: center; min-height: 8.5rem; }
+.welcome-middle { grid-row: 2; display: grid; align-items: center; min-height: 8.5rem; }
 
 .welcome-word {
   display: grid;
@@ -577,14 +579,12 @@ dialog ol button[aria-current] { color: var(--accent); font-weight: 600; }
 /* One word alone always fits, so its ends needn't fade out as they do in the reader. */
 .welcome-word :is(.pre, .post) { overflow: visible; -webkit-mask-image: none; mask-image: none; }
 
-.welcome-line { padding: 8px; border: 0; background: none; color: var(--fg); text-align: center; }
-.welcome-line span { display: block; font: 700 1.6rem/1.25 var(--serif); text-wrap: balance; }
-.welcome-line small { display: block; margin-top: 12px; color: var(--muted); font-size: 1rem; }
-.welcome-line small:empty { display: none; }
+.welcome-line { padding: 8px; border: 0; background: none; color: var(--fg); font: 700 1.6rem/1.25 var(--serif); text-align: center; text-wrap: balance; }
+.welcome-next { align-self: end; margin: 0; padding-bottom: 28px; color: var(--muted); font-size: 1rem; text-align: center; }
 /* Focus lands on these by itself, and there's nothing else to pick, so no ring. */
 .welcome-line:focus, .welcome-choices:focus { outline: none; }
 
-.welcome-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: 10px; width: min(100%, 420px); margin: 0 auto; padding-bottom: 24px; }
+.welcome-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: 10px; width: min(100%, 420px); margin: 0 auto; padding-bottom: 24px; align-content: start; }
 
 .welcome-choice {
   min-height: 56px;
@@ -603,7 +603,7 @@ dialog ol button[aria-current] { color: var(--accent); font-weight: 600; }
 .blackout { position: fixed; inset: 0; z-index: 40; background: #000; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .welcome-line small { animation: welcome-pulse 2.4s ease-in-out infinite; }
+  .welcome-next { animation: welcome-pulse 2.4s ease-in-out infinite; }
   .welcome-choice { animation: finish-in 0.35s ease-out both; }
   .welcome-choice:nth-child(n + 3) { animation-delay: 0.07s; }
   .welcome-choice:nth-child(n + 5) { animation-delay: 0.14s; }
