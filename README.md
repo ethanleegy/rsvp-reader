@@ -60,6 +60,15 @@ Put downloaded ePubs in `epubs/`. Git ignores that folder, so whole collections 
 cd web && python3 -m http.server 8000
 ```
 
+## Finish screen
+
+About half a second after the last word of a book, `web/finish.js` shows the title, the time spent reading, the words read and the average speed. Swiping up on the last card opens it again. Its wording and the tip link are in `FINISH` at the top of that file.
+
+- **Tip link:** put an address in `tipUrl` to show "Enjoyed this? Tip the snail" on the web. It's empty for now, and the link never shows in the iOS or Android apps.
+- **Reading time** only counts while words are playing, and is saved for each book as `rsvp:read:<id>`. "Start" and "Read again" reset it. Average speed includes the pauses at punctuation, so it's lower than the speed setting.
+- **"You reached the end"** replaces "You finished", without the numbers, when less than 90% of the book was played. Front matter that the reader skips isn't counted, and neither are replays.
+- Books already underway before this was added have no saved time for the first part, so they show the screen without numbers unless at least 90% was read since.
+
 ## iOS and Android apps
 
 The apps wrap `web/` with [Capacitor](https://capacitorjs.com) 8. `ios/` and `android/` are the native projects; `capacitor.config.json` sets the app ID (`com.snailspace.reader`) and points Capacitor at `web/`. Edit the web app as usual, then copy it into both apps:

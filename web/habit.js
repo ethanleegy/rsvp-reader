@@ -276,12 +276,13 @@ const habit = (() => {
   }
 
   // ---------- When setup appears ----------
-  // Called at natural breaks: 'chapter' (just finished one), 'back' (out of the reader), 'opened'.
+  // Called at natural breaks: 'chapter' (just finished one), 'back' (out of the reader
+  // or the finish screen), 'opened'. The finish screen always comes first.
   function offer(moment) {
     const { saved } = reminders;
     const { setup } = HABIT;
-    if (saved.asked || state.playing || dialog().open || !help.hidden || chaptersDialog.open) return;
-    if (moment !== 'chapter' && (saved.ms ?? 0) < setup.askAfterMinutes * 60000) return;
+    if (saved.asked || screen === 'finish' || state.playing || dialog().open || !help.hidden || chaptersDialog.open) return;
+    if (moment !== 'chapter' && !saved.finishedBook && (saved.ms ?? 0) < setup.askAfterMinutes * 60000) return;
     const words = saved.words ?? 0;
     // 1,234 → "1,200"; nobody needs the exact number.
     const round = words < 1000 ? 10 : 100;
@@ -294,11 +295,11 @@ const habit = (() => {
     loadCatalog().then(refresh, () => {});
   }
 
-  // They've gone back to a book's page or the book list. Waits for the page transition to finish.
+  // They've gone back to a book's page or the book list, or left the finish screen. Waits for the page transition to finish.
   function atBreak(name) {
     setTimeout(() => {
       if (screen !== name) return;
-      if (transition) atBreak(name);
+      if (transition?.some((a) => a.playState === 'running')) atBreak(name);
       else offer('back');
     }, OPEN_DELAY_MS);
   }
