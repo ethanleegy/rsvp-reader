@@ -17,7 +17,7 @@ const reminders = (() => {
   // Reminders: on, types ({ daily, nearlyDone, missYou }), since (when the count last restarted
   // without reading), nudged ({ bookId: times }), planned (what is scheduled now), blocked.
   // Reading: lastRead, read (the last book read, see snapshot), ms and words (totals so far).
-  // asked: habit setup has been shown.
+  // asked: habit setup has been shown. finishedBook: they've reached the end of one, so it's due.
   let saved = {};
   let plugin = null;       // the native notifications plugin; null on the web
   let snapshot = () => null;

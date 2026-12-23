@@ -92,6 +92,34 @@
     <div id="settingsBody" class="settings-body"></div>
   </section>
 
+  <!-- Finish screen (see finish.js). The numbers and the snail sit near the middle, clear of what
+       TikTok and Instagram draw over the top and bottom of a video. -->
+  <section id="finish" class="screen finish" hidden>
+    <div id="finishBody" class="finish-body">
+      <div id="finishCover" class="finish-cover" aria-hidden="true"></div>
+      <h1 id="finishHeading" tabindex="-1"><small id="finishHead"></small> <span id="finishTitle"></span></h1>
+      <p id="finishAuthor" class="finish-author"></p>
+      <div id="finishNumbers">
+        <p class="finish-time"><span id="finishTime" aria-hidden="true"></span><span id="finishTimeSpoken" class="sr-only"></span>
+          <small id="finishTimeLabel"></small></p>
+        <p class="finish-stats">
+          <span><b id="finishWords"></b> <small id="finishWordsLabel"></small></span>
+          <span><b id="finishSpeed"></b> <small id="finishSpeedLabel"></small></span>
+        </p>
+      </div>
+      <div class="finish-track" aria-hidden="true">
+        <span class="finish-line"></span>
+        <div id="finishSnail" class="finish-snail"></div>
+      </div>
+    </div>
+    <!-- A Share button can go first here later. -->
+    <div class="finish-actions">
+      <button id="finishNext" type="button" class="menu-btn primary"></button>
+      <button id="finishAgain" type="button" class="menu-btn"></button>
+      <a id="finishTip" class="finish-tip" target="_blank" rel="noopener" hidden></a>
+    </div>
+  </section>
+
   <header class="bar">
     <button id="readerBack" class="icon-btn" aria-label="Back to books">‹</button>
     <button id="chapterBtn" class="chapter-btn" aria-haspopup="dialog">
@@ -192,6 +220,7 @@
   <script src="reminder-settings.js"></script>
   <script src="reminders.js"></script>
   <script src="habit.js"></script>
+  <script src="finish.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

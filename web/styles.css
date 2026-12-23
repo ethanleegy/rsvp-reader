@@ -1212,3 +1212,170 @@ button.setting { flex-wrap: wrap; border-width: 0; background: none; }
 @media (prefers-color-scheme: light) {
   .habit { color-scheme: light; }
 }
+
+/* ---------- Finish screen ---------- */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Large text can make it taller than the phone, so the whole screen scrolls, buttons included. */
+.finish { overflow: hidden auto; }
+
+.finish-body {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  align-items: center;
+  overflow-x: clip;
+  padding: 24px 24px 8px;
+  text-align: center;
+}
+
+/* Centred when there's room. */
+.finish-body::before, .finish-body::after { content: ""; flex: 1; }
+
+.finish-body > * { flex: none; }
+.finish h1:focus { outline: none; }
+
+.finish-cover { width: 104px; aspect-ratio: 2 / 3; margin-bottom: 20px; }
+
+.finish-cover img, .finish-plain {
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
+  object-fit: cover;
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.35);
+}
+
+/* A typeset cover: a framed title page in the app's red. */
+.finish-plain {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 14px 10px 12px;
+  outline: 1px solid rgb(255 255 255 / 0.55);
+  outline-offset: -6px;
+  background: linear-gradient(160deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #000));
+  color: #fff;
+  font-family: var(--serif);
+}
+
+.finish-plain b {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  font-size: 13px;
+  line-height: 1.2;
+  hyphens: auto;
+  overflow-wrap: break-word;
+}
+
+.finish-plain i { overflow: hidden; font-size: 9px; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
+
+.finish h1 { max-width: 100%; margin: 0; font: 700 1.6rem/1.2 var(--serif); overflow-wrap: break-word; }
+.finish h1 small { display: block; margin-bottom: 6px; color: var(--muted); font: 600 1.05rem/1.3 var(--sans); }
+
+#finishTitle {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  text-wrap: balance;
+}
+
+.finish-author { margin: 6px 0 0; color: var(--muted); font: italic 1.05rem/1.3 var(--serif); }
+
+/* As big as fits on one line: --chars is the length of the text (set in finish.js). */
+.finish-time {
+  --max: 4.6rem;
+  margin: 24px 0 0;
+  color: var(--accent);
+  font: 700 min(var(--max), (100vw - 48px) / var(--chars, 10) / 0.56)/1 var(--serif);
+  white-space: nowrap;
+}
+
+
+.finish-time small { display: block; margin-top: 8px; color: var(--muted); font: 0.95rem/1.3 var(--sans); }
+
+.finish-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 32px; margin: 18px 0 0; }
+.finish-stats b { display: block; font: 700 1.3rem/1.2 var(--serif); font-variant-numeric: tabular-nums; }
+.finish-stats small { color: var(--muted); font-size: 0.85rem; }
+
+/* No time to show: the title takes the big spot. */
+.finish.no-time .finish-cover { width: 140px; }
+.finish.no-time h1 { font-size: min(2.4rem, 10vw); }
+
+/* The road, the chequered flag, and the snail resting just past it. */
+.finish-track {
+  position: relative;
+  align-self: stretch;
+  height: 92px;
+  margin: 26px -24px 0;
+  background: radial-gradient(circle, var(--muted) 1.2px, transparent 1.7px) 0 100% / 9px 4px repeat-x;
+}
+
+.finish-line {
+  position: absolute;
+  bottom: 2px;
+  left: calc(50% - 74px);
+  width: 3px;
+  height: 84px;
+  border-radius: 2px;
+  background: var(--fg);
+}
+
+.finish-line::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 3px;
+  width: 36px;
+  height: 24px;
+  border: 1.5px solid var(--fg);
+  background: conic-gradient(var(--fg) 25%, var(--bg) 0 50%, var(--fg) 0 75%, var(--bg) 0) 0 0 / 12px 12px;
+}
+
+.finish-snail { position: absolute; bottom: 0; left: calc(50% - 56px); width: 112px; height: 79px; }
+.finish-snail .snail-svg { left: 0; bottom: 0; width: 100%; height: 100%; transition: none; }
+
+.finish-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(100%, 420px);
+  margin: 0 auto;
+  padding: 12px 24px 24px;
+}
+
+.finish-actions .menu-btn { padding-block: 14px; }
+.finish-tip { padding: 10px; color: var(--muted); font-size: 0.95rem; text-align: center; }
+
+@media (max-height: 700px) {
+  .finish-body { padding: 8px 24px 4px; }
+  .finish-cover, .finish.no-time .finish-cover { width: 64px; margin-bottom: 10px; }
+  .finish-plain { padding: 10px 8px 8px; outline-offset: -4px; }
+  .finish-plain b { font-size: 8px; }
+  .finish-plain i { display: none; }
+  .finish h1 { font-size: 1.3rem; }
+  .finish-time { --max: 3.6rem; margin-top: 10px; }
+  .finish-stats { margin-top: 10px; }
+  .finish-track { height: 64px; margin-top: 8px; }
+  .finish-line { left: calc(50% - 56px); height: 60px; }
+  .finish-snail { left: calc(50% - 42px); width: 84px; height: 60px; }
+  .finish-actions { gap: 8px; padding: 8px 24px 12px; }
+  .finish-actions .menu-btn { padding-block: 11px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .finish:not([hidden]) :is(.finish-cover, h1, .finish-author, #finishNumbers, .finish-actions) { animation: finish-in 0.45s ease-out both; }
+}
+
+@keyframes finish-in { from { opacity: 0; transform: translateY(10px); } }

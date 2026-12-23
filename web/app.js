@@ -59,6 +59,7 @@ let bookId = 'alice-in-wonderland';
 let items = [];
 let chapterStart = [];    // index of each chapter's title card
 let chapterLength = [];   // text paragraphs per chapter
+let bookWords = 0;        // words in the whole book; a word split at a dash counts once
 let chapterWords = [];    // words per chapter (each item also records wordsBefore it in its chapter)
 let timer = null;
 const isNativeApp = !!window.Capacitor?.isNativePlatform?.();
@@ -75,6 +76,7 @@ function save() {
   // p (0..1) is how far through the book this is, for the library list.
   store.set(`rsvp:at:${bookId}`, { i: state.i, w: state.w, p: state.i / Math.max(1, items.length - 1) });
   store.set('rsvp:wpm', state.wpm);
+  finish.save();
 }
 
 // ---------- Text helpers ----------
@@ -215,7 +217,7 @@ function update() {
     const done = state.w >= ws.length;
     current.classList.toggle('playing', state.playing);
     current.$.hint.textContent = state.playing ? ''
-      : done ? (last ? 'The end' : 'Swipe up for the next paragraph ↑')
+      : done ? (last ? 'The end ↑' : 'Swipe up for the next paragraph ↑')
       : state.w > 0 ? 'Paused · tap to resume'
       : 'Tap to play';
 
@@ -224,7 +226,7 @@ function update() {
     highlightWord(done ? -1 : state.w);
     $('#position').textContent = `¶ ${p.n + 1}/${chapterLength[p.ci]}`;
   } else {
-    current.$.hint.textContent = last ? 'The end' : p.kind === 'chapter' ? 'Swipe up to start ↑' : 'Swipe up to keep reading ↑';
+    current.$.hint.textContent = last ? 'The end ↑' : p.kind === 'chapter' ? 'Swipe up to start ↑' : 'Swipe up to keep reading ↑';
     $('#position').textContent = '';
   }
 
@@ -305,7 +307,7 @@ function tick() {
   const ws = words(state.i);
   if (state.w >= ws.length) {
     pause();
-    if (state.i === items.length - 1) habit.offer('chapter');
+    if (state.i === items.length - 1) finish.reached();
     return;
   }
   update();
@@ -314,7 +316,7 @@ function tick() {
 
 function nextWordIn(ms) {
   clearTimeout(timer);
-  timer = setTimeout(() => { reminders.word(ms); state.w++; tick(); }, ms);
+  timer = setTimeout(() => { reminders.word(ms); finish.word(ms); state.w++; tick(); }, ms);
 }
 
 // hold: extra time on the first word so the eye can settle on it.
@@ -366,7 +368,14 @@ function animateTrack(y, then) {
 function go(dir) {
   const target = state.i + dir;
   if (state.busy) return;
-  if (target < 0 || target >= items.length) {
+  if (target >= items.length) {
+    // Past the last card is the finish screen.
+    if (state.playing) pause();
+    animateTrack('0px');
+    finish.open();
+    return;
+  }
+  if (target < 0) {
     animateTrack('0px', () => state.playing && tick());
     return;
   }
@@ -383,8 +392,8 @@ function go(dir) {
     renderAll();
     save();
     if (isText(target)) play(PARAGRAPH_HOLD_MS);
-    // Moving on to the next chapter's title card, or to a picture that ends the book.
-    else if (dir > 0 && (items[target].kind === 'chapter' || target === items.length - 1)) habit.offer('chapter');
+    else if (target === items.length - 1) finish.reached(); // a picture that ends the book
+    else if (dir > 0 && items[target].kind === 'chapter') habit.offer('chapter'); // the last chapter is done
     void track.offsetHeight; // apply the styles before turning fades back on
     track.classList.remove('instant');
   });
@@ -555,7 +564,8 @@ $('#helpOk').addEventListener('click', () => { help.hidden = true; store.set('rs
 // Each screen is a history entry, so the browser's back button and Android's back
 // button both step back through them. The reader's URL is ?book=<id>, so links to a
 // book still open straight into it; a preview is #classics/<id>, and Settings is #settings.
-const screens = { home: $('#home'), library: $('#library'), preview: $('#preview'), settings: $('#settings') };
+// The finish screen is ?book=<id>#end; opening that afresh goes to the reader.
+const screens = { home: $('#home'), library: $('#library'), preview: $('#preview'), settings: $('#settings'), finish: $('#finish') };
 let screen = null;
 let catalog = null;
 
@@ -574,11 +584,13 @@ function show(name) {
     case 'library>preview': slide(1, swap); break;
     case 'preview>library': slide(-1, swap); break;
     case 'preview>reader': ringWipe({ from: $('#previewSnail'), run: 1, dir: 1, swap, hold: () => readerReady }); break;
+    case 'finish>library': ringWipe({ from: $('#finishSnail'), run: 1, dir: 1, swap, arrive: libraryArrive }); break;
     case 'reader>preview': ringWipe({ from: $('#previewSnail'), run: 1, dir: -1, swap, reveal: 'preview', leave: readerParts() }); break;
     default: finishTransition(); swap();
   }
   // Going back out of the reader is a break in reading: maybe offer habit setup.
-  if ((prev === 'reader' && name === 'preview') || (prev === 'preview' && name === 'library')) habit.atBreak(name);
+  if ((prev === 'reader' && name === 'preview') || (prev === 'preview' && name === 'library')
+    || prev === 'finish') habit.atBreak(name);
   if (name !== 'reader') document.title = 'Snailspace: Speed Reading';
   else if (book) document.title = `${book.title} · Snailspace`;
 }
@@ -737,17 +749,22 @@ function navigate(state, url) {
 }
 
 function route(s) {
-  if (s?.screen === 'reader') {
-    if (s.restart) {
+  if (s?.screen === 'finish' && book && s.book === bookId && state.i === items.length - 1) {
+    show('finish');
+    finish.show();
+  } else if (s?.screen === 'reader' || s?.screen === 'finish') {
+    const restart = finish.takeRestart() || s.restart;
+    if (restart) {
       // "Start": forget the saved place. Drop the flag so going forward again won't restart.
       store.set(`rsvp:at:${s.book}`, null);
+      finish.reset(s.book);
       history.replaceState({ ...s, restart: false }, '', location.href);
     }
     // Start loading first so the ring transition can wait for the book to be ready.
     if (s.book !== bookId || !book) readerReady = loadBook(s.book);
     else {
       readerReady = Promise.resolve();
-      if (s.restart) jumpTo(chapterStart[book.start ?? 0] ?? 0);
+      if (restart) jumpTo(chapterStart[book.start ?? 0] ?? 0);
     }
     show('reader');
   } else if (s?.screen === 'preview') {
@@ -961,6 +978,7 @@ async function loadBook(id) {
   chapterStart = [];
   chapterLength = [];
   chapterWords = [];
+  bookWords = 0;
   state.i = 0;
   state.w = 0;
   cards.forEach((card) => card.classList.add('empty'));
@@ -988,15 +1006,16 @@ async function loadBook(id) {
   // Each chapter: a title card, then its paragraphs and illustrations in order.
   book.chapters.forEach((c, ci) => {
     chapterStart.push(items.length);
-    items.push({ kind: 'chapter', ci, wordsBefore: 0 });
+    items.push({ kind: 'chapter', ci, wordsBefore: 0, first: bookWords });
     let n = 0;
     let total = 0;
     for (const p of c.paragraphs) {
       if (typeof p === 'string') {
-        items.push({ kind: 'text', ci, n: n++, text: p, words: null, wordsBefore: total });
+        items.push({ kind: 'text', ci, n: n++, text: p, words: null, wordsBefore: total, first: bookWords });
         total += words(items.length - 1).length;
+        bookWords += items.at(-1).glued.filter((g) => !g).length;
       } else {
-        items.push({ kind: 'image', ci, ...p, wordsBefore: total });
+        items.push({ kind: 'image', ci, ...p, wordsBefore: total, first: bookWords });
       }
     }
     chapterLength.push(n);
@@ -1006,6 +1025,7 @@ async function loadBook(id) {
   const saved = store.get(`rsvp:at:${bookId}`);
   state.i = clamp(saved?.i ?? chapterStart[book.start ?? 0] ?? 0, 0, items.length - 1);
   state.w = clamp(saved?.w ?? 0, 0, words(state.i).length);
+  finish.load(saved);
   if (screen === 'reader') document.title = book.title ? `${book.title} · Snailspace` : 'Snailspace: Speed Reading';
 
   status.hidden = true;
@@ -1027,6 +1047,7 @@ function init() {
   $('#titleSnail').append(heroSnail.cloneNode(true));
   $('#previewSnail').append(heroSnail.cloneNode(true));
   $('#habitSnail').append(heroSnail.cloneNode(true));
+  $('#finishSnail').append(heroSnail.cloneNode(true));
 
   const requested = new URLSearchParams(location.search).get('book');
   let start;
@@ -1035,7 +1056,7 @@ function init() {
   else if (location.hash === '#classics') start = { screen: 'library' };
   else if (location.hash === '#settings') start = { screen: 'settings' };
   else start = { screen: 'home' };
-  history.replaceState(start, '', location.pathname + location.search + location.hash);
+  history.replaceState(start, '', location.pathname + location.search + (start.screen === 'reader' ? '' : location.hash));
   route(start);
 }
 
@@ -1046,6 +1067,7 @@ reminders.start({
   onChange: () => habit.update(),
 });
 habit.start();
+finish.start();
 init();
 if (screen !== 'reader') habit.offer('opened');
 
@@ -1055,8 +1077,9 @@ document.addEventListener('visibilitychange', () => {
     if (isNativeApp) habit.offer('opened');
     return;
   }
-  // In the apps, stop on the current word when the app is left, so it's still there on the way back.
-  if (isNativeApp && state.playing) pause();
+  // Stop on the current word when the app or tab is left, so it's still there on the way back
+  // and time away doesn't count as reading.
+  if (state.playing) pause();
   reminders.leaving();
 });
 
