@@ -69,6 +69,14 @@ Put downloaded ePubs in `epubs/`. Git ignores that folder, so whole collections 
 cd web && python3 -m http.server 8000
 ```
 
+## Welcome screen
+
+The first time the app is opened, `web/welcome.js` has the snail say hello one word at a time and ask what kind of books the reader likes, then dash off to the main menu. It's a placeholder for later features: the answer is saved as `rsvp:welcome`, and nothing uses it yet.
+
+- The wording, the six choices and the talking speed are in `WELCOME` at the top of the file. Set `on` to `false` to switch it off.
+- Open the app at `#welcome` to see it again, or set `everyTime` to `true` while testing.
+- Anyone who has used the app before, or who opens a link straight to a book, doesn't see it.
+
 ## Finish screen
 
 About half a second after the last word of a book, `web/finish.js` shows the title, the time spent reading, the words read and the average speed. Swiping up on the last card opens it again. Its wording and the tip link are in `FINISH` at the top of that file.

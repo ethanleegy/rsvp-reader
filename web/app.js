@@ -568,7 +568,7 @@ $('#helpOk').addEventListener('click', () => { help.hidden = true; store.set('rs
 // book still open straight into it; a preview is #classics/<id>, and Settings is #settings.
 // The reader's own books are the same two pages at #yours and #yours/<id>.
 // The finish screen is ?book=<id>#end; opening that afresh goes to the reader.
-const screens = { home: $('#home'), library: $('#library'), preview: $('#preview'), settings: $('#settings'), finish: $('#finish') };
+const screens = { welcome: $('#welcome'), home: $('#home'), library: $('#library'), preview: $('#preview'), settings: $('#settings'), finish: $('#finish') };
 let screen = null;
 let catalog = null;
 
@@ -780,6 +780,9 @@ function route(s) {
   } else if (s?.screen === 'settings') {
     show('settings');
     habit.showSettings();
+  } else if (s?.screen === 'welcome') {
+    show('welcome');
+    welcome.start();
   } else {
     show('home');
   }
@@ -1106,6 +1109,8 @@ function init() {
   $('#habitSnail').append(heroSnail.cloneNode(true));
   $('#finishSnail').append(heroSnail.cloneNode(true));
   $('#ownSnail').append(heroSnail.cloneNode(true));
+  $('#welcomeSnail').append(heroSnail.cloneNode(true));
+  welcome.init();
 
   const requested = new URLSearchParams(location.search).get('book');
   let start;
@@ -1113,7 +1118,7 @@ function init() {
   else if (/^#(classics|yours)\/[\w-]+$/.test(location.hash)) start = { screen: 'preview', book: location.hash.split('/')[1] };
   else if (/^#(classics|yours)$/.test(location.hash)) start = { screen: 'library', shelf: location.hash.slice(1) };
   else if (location.hash === '#settings') start = { screen: 'settings' };
-  else start = { screen: 'home' };
+  else start = { screen: location.hash === '#welcome' || welcome.due() ? 'welcome' : 'home' };
   history.replaceState(start, '', location.pathname + location.search + (start.screen === 'reader' ? '' : location.hash));
   route(start);
 }
@@ -1157,7 +1162,7 @@ if (isNativeApp && nativeApp) {
     else if (habit.open) habit.back();
     else if (myBooks.open) myBooks.close();
     else if (!help.hidden) $('#helpOk').click();
-    else if (screen === 'home') nativeApp.minimizeApp();
+    else if (screen === 'home' || screen === 'welcome') nativeApp.minimizeApp();
     else if (screen === 'reader') $('#readerBack').click();
     else if (screen === 'settings') $('#settingsBack').click();
     else history.back();

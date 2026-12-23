@@ -324,7 +324,7 @@ const habit = (() => {
   function offer(moment) {
     const { saved } = reminders;
     const { setup } = HABIT;
-    if (saved.asked || screen === 'finish' || state.playing || dialog().open || myBooks.busy || !help.hidden || chaptersDialog.open) return;
+    if (saved.asked || screen === 'finish' || screen === 'welcome' || state.playing || dialog().open || myBooks.busy || !help.hidden || chaptersDialog.open) return;
     if (moment !== 'chapter' && !saved.finishedBook && (saved.ms ?? 0) < setup.askAfterMinutes * 60000) return;
     const words = saved.words ?? 0;
     // 1,234 → "1,200"; nobody needs the exact number.

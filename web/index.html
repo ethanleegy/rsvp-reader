@@ -20,6 +20,22 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <!-- First time only: the snail says hello (see welcome.js) -->
+  <section id="welcome" class="screen welcome" hidden>
+    <div class="welcome-body">
+      <div id="welcomeSnail" class="welcome-snail" aria-hidden="true"></div>
+      <div class="welcome-middle">
+        <p id="welcomeSpoken" class="sr-only" aria-live="polite"></p>
+        <div id="welcomeWord" class="welcome-word" aria-hidden="true" hidden><span class="pre"></span><span class="pivot"></span><span class="post"></span></div>
+        <button id="welcomeLine" type="button" class="welcome-line" hidden><span id="welcomeText"></span><small id="welcomeNext"></small></button>
+      </div>
+      <div class="welcome-below">
+        <div id="welcomeChoices" class="welcome-choices" role="group" tabindex="-1" hidden></div>
+      </div>
+    </div>
+  </section>
+  <div id="blackout" class="blackout" hidden></div>
+
   <!-- Main menu -->
   <section id="home" class="screen home" hidden>
     <div class="home-hero">
@@ -267,6 +283,7 @@
   <script src="finish.js"></script>
   <script src="epub.js"></script>
   <script src="my-books.js"></script>
+  <script src="welcome.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
