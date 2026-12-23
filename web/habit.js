@@ -75,12 +75,12 @@ const habit = (() => {
     const { read } = reminders.saved;
     const wpm = state.wpm;
     if (read && !read.finished) {
-      const b = catalog?.find((x) => x.id === read.id);
+      const b = findBook(read.id);
       // Data saved by the first version has no chapter count, so work it out from how far they are.
       const chaptersLeft = read.chaptersLeft ?? Math.max(1, Math.ceil((b?.chapters ?? 1) * (1 - read.percent / 100)));
       return { ...read, chaptersLeft, wpm };
     }
-    const started = catalog?.find((b) => { const pct = progressOf(b.id); return pct > 0 && pct < 100; });
+    const started = [...myBooks.list, ...(catalog ?? [])].find((b) => { const pct = progressOf(b.id); return pct > 0 && pct < 100; });
     return started ? fromCatalog(started, progressOf(started.id) / 100) : null;
   }
 
@@ -324,7 +324,7 @@ const habit = (() => {
   function offer(moment) {
     const { saved } = reminders;
     const { setup } = HABIT;
-    if (saved.asked || screen === 'finish' || state.playing || dialog().open || !help.hidden || chaptersDialog.open) return;
+    if (saved.asked || screen === 'finish' || state.playing || dialog().open || myBooks.busy || !help.hidden || chaptersDialog.open) return;
     if (moment !== 'chapter' && !saved.finishedBook && (saved.ms ?? 0) < setup.askAfterMinutes * 60000) return;
     const words = saved.words ?? 0;
     // 1,234 → "1,200"; nobody needs the exact number.
@@ -335,7 +335,7 @@ const habit = (() => {
     draft = { moment: saved.moment, time: saved.time, amount: saved.amount, days: saved.days };
     reminders.change({ asked: true });
     showStep('when');
-    loadCatalog().then(refresh, () => {});
+    loadEverything().then(refresh);
   }
 
   // They've gone back to a book's page or the book list, or left the finish screen. Waits for the page transition to finish.
@@ -416,7 +416,7 @@ const habit = (() => {
 
   function showSettings() {
     update();
-    loadCatalog().then(update, () => {});
+    loadEverything().then(update);
     $('#settingsBody').scrollTop = 0;
     $('#settingsTitle').focus({ preventScroll: true });
   }
