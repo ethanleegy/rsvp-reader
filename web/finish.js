@@ -144,7 +144,8 @@ const finish = (() => {
 
   // Stories taken from a collection have no cover, so they get a typeset one.
   function showCover(b) {
-    $('#finishCover').innerHTML = b?.cover ? `<img src="books/${esc(b.cover)}" alt="">`
+    const src = coverSrc(b);
+    $('#finishCover').innerHTML = src ? `<img src="${esc(src)}" alt="">`
       : `<div class="finish-plain"><b>${esc(book.title)}</b><i>${esc(book.author ?? '')}</i></div>`;
   }
 
@@ -162,11 +163,11 @@ const finish = (() => {
       $('#finishWords').textContent = s.words.toLocaleString('en');
       $('#finishSpeed').textContent = put(FINISH.wpm, s.wpm);
     }
-    if (catalog) showCover(catalog.find((b) => b.id === bookId));
+    if (catalog || findBook(bookId)) showCover(findBook(bookId));
     else {
       const id = bookId;
       $('#finishCover').innerHTML = '';
-      loadCatalog().then((list) => list.find((b) => b.id === id), () => null).then((b) => { if (book && id === bookId) showCover(b); });
+      loadBooks(id).catch(() => {}).then(() => findBook(id)).then((b) => { if (book && id === bookId) showCover(b); });
     }
     $('#finish').scrollTop = 0;
     $('#finishHeading').focus({ preventScroll: true });

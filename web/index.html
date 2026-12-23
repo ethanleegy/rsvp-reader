@@ -28,8 +28,8 @@
     </div>
     <nav class="home-menu">
       <button id="classicsBtn" class="menu-btn primary">Read the classics</button>
-      <button id="uploadBtn" class="menu-btn" aria-describedby="uploadNote">Upload your own</button>
-      <p id="uploadNote" class="menu-note">Coming soon</p>
+      <button id="ownBtn" class="menu-btn" aria-describedby="ownNote">Read your own</button>
+      <p id="ownNote" class="menu-note">Add an ePub book</p>
       <button id="settingsBtn" class="link-btn">Settings</button>
     </nav>
   </section>
@@ -37,7 +37,7 @@
   <!-- Page transition: the snail dashes off and a red ring sweeps out behind it (see app.js) -->
   <div id="wipe" class="wipe" hidden><div class="wipe-circle red"></div><div class="wipe-circle dark"></div></div>
 
-  <!-- Book picker -->
+  <!-- Book picker: the classics, or the reader's own books (see my-books.js) -->
   <section id="library" class="screen library" hidden>
     <header class="library-head">
       <div class="library-top">
@@ -55,7 +55,8 @@
         <!-- As tall as the title, search and filters beside it -->
         <span id="titleSnail" class="title-snail" aria-hidden="true"></span>
         <div class="library-controls">
-          <h1 class="library-title">The classics</h1>
+          <h1 id="libraryTitle" class="library-title">The classics</h1>
+          <p id="libraryNote" class="library-note" hidden></p>
           <input id="bookSearch" class="book-search" type="search" placeholder="Title or author" aria-label="Search books" autocomplete="off">
           <div id="bookFilters" class="chips" role="group" aria-label="Filter"></div>
         </div>
@@ -68,6 +69,7 @@
   <section id="preview" class="screen preview" hidden>
     <header class="screen-bar">
       <button id="previewBack" class="icon-btn" aria-label="Back to books">‹</button>
+      <button id="removeBook" type="button" class="link-btn" hidden></button>
     </header>
     <div class="preview-body">
       <div id="previewCover" class="preview-cover"></div>
@@ -233,6 +235,17 @@
     </div>
   </dialog>
 
+  <!-- Adding or removing one of the reader's own books: filled in by my-books.js -->
+  <input id="ownFile" type="file" accept=".epub,application/epub+zip" hidden>
+  <dialog id="ownDialog" class="own-dialog" aria-labelledby="ownTitle" aria-describedby="ownText">
+    <div id="ownSnail" class="own-snail" aria-hidden="true"></div>
+    <h2 id="ownTitle" tabindex="-1"></h2>
+    <div id="ownBar" class="own-bar" role="progressbar" aria-labelledby="ownTitle" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+    <p id="ownText"></p>
+    <button id="ownMain" type="button" class="menu-btn primary"></button>
+    <button id="ownSecond" type="button" class="link-btn"></button>
+  </dialog>
+
   <div id="help" class="help" hidden>
     <div class="help-card">
       <h2>How to read</h2>
@@ -252,6 +265,8 @@
   <script src="reminders.js"></script>
   <script src="habit.js"></script>
   <script src="finish.js"></script>
+  <script src="epub.js"></script>
+  <script src="my-books.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

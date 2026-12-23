@@ -54,6 +54,15 @@ python epub_to_json.py ../epubs/o-henry_short-fiction.epub --only "The Gift of t
 
 Put downloaded ePubs in `epubs/`. Git ignores that folder, so whole collections never get committed. The stories above came from Standard Ebooks (O. Henry *Short Fiction*, Poe *Short Fiction*, *The Adventures of Sherlock Holmes*).
 
+## Readers' own books
+
+"Read your own" on the main menu lets readers add an ePub. It's converted and saved on their device, so there's no server and nothing is uploaded.
+
+- `web/epub.js` turns an ePub into the same kind of book as `python/epub_to_json.py`. It also handles messier files: chapters taken from the table of contents, text outside `<p>` tags, broken markup, and web addresses stamped on every chapter. If you change what counts as reading text in one, check the other.
+- `web/my-books.js` saves the books (in the browser's IndexedDB), adds and removes them, and holds the wording in `MY_BOOKS` at the top. The list and book pages are the classics' own, at `#yours` and `#yours/<id>`.
+- Copy-protected books can't be opened, and languages written without spaces aren't supported yet. Readers see a message for each.
+- Books don't sync between devices, and deleting the app deletes them. Safari can also clear them if someone reads in a tab and doesn't come back within 7 days of using Safari.
+
 ## Run locally
 
 ```bash

@@ -69,6 +69,7 @@ const state = { i: 0, w: 0, wpm: WPM_DEFAULT, playing: false, busy: false };
 const store = {
   get(key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } },
   set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} },
+  remove(key) { try { localStorage.removeItem(key); } catch {} },
 };
 
 function save() {
@@ -179,8 +180,9 @@ function renderCard(card, i) {
   if (p.kind === 'image') {
     card.$.chapter.textContent = '';
     card.$.cover.innerHTML =
-      `<figure><img src="books/${esc(p.img)}" alt="${esc(p.alt || '')}"${p.lineart ? ' class="lineart"' : ''}>` +
+      `<figure><img ${myBooks.isOwn(bookId) ? myBooks.pictureHtml(bookId, p.img) : `src="books/${esc(p.img)}"`} alt="${esc(p.alt || '')}"${p.lineart ? ' class="lineart"' : ''}>` +
       (p.caption ? `<figcaption>${esc(p.caption)}</figcaption>` : '') + '</figure>';
+    myBooks.fillPictures(card.$.cover);
     return;
   }
 
@@ -564,6 +566,7 @@ $('#helpOk').addEventListener('click', () => { help.hidden = true; store.set('rs
 // Each screen is a history entry, so the browser's back button and Android's back
 // button both step back through them. The reader's URL is ?book=<id>, so links to a
 // book still open straight into it; a preview is #classics/<id>, and Settings is #settings.
+// The reader's own books are the same two pages at #yours and #yours/<id>.
 // The finish screen is ?book=<id>#end; opening that afresh goes to the reader.
 const screens = { home: $('#home'), library: $('#library'), preview: $('#preview'), settings: $('#settings'), finish: $('#finish') };
 let screen = null;
@@ -771,6 +774,7 @@ function route(s) {
     renderPreview(s.book);
     show('preview');
   } else if (s?.screen === 'library') {
+    setShelf(s.shelf ?? 'classics');
     renderLibrary();
     show('library');
   } else if (s?.screen === 'settings') {
@@ -781,11 +785,12 @@ function route(s) {
   }
 }
 
-window.addEventListener('popstate', (e) => { habit.close(); route(e.state); });
+window.addEventListener('popstate', (e) => { habit.close(); myBooks.close(); route(e.state); });
 
 const settingsUrl = () => `${location.pathname}#settings`;
-const libraryUrl = () => `${location.pathname}#classics`;
-const previewUrl = (id) => `${location.pathname}#classics/${id}`;
+const shelfOf = (id) => (myBooks.isOwn(id) ? 'yours' : 'classics');
+const libraryUrl = (shelf = 'classics') => `${location.pathname}#${shelf}`;
+const previewUrl = (id) => `${location.pathname}#${shelfOf(id)}/${id}`;
 const readerUrl = (id) => `${location.pathname}?book=${id}`;
 
 // Ignore extra taps while a transition is already under way (they'd stack history entries).
@@ -801,8 +806,7 @@ $('#settingsBack').addEventListener('click', () => {
   if (history.state?.from === 'home') history.back();
   else { history.replaceState({ screen: 'home' }, '', location.pathname); route(history.state); }
 });
-// "Upload your own" is a placeholder for now.
-$('#uploadBtn').addEventListener('click', () => {});
+$('#ownBtn').addEventListener('click', () => screen === 'home' && navigate({ screen: 'library', shelf: 'yours', from: 'home' }, libraryUrl('yours')));
 
 $('#bookList').addEventListener('click', (e) => {
   const btn = e.target.closest('[data-book]');
@@ -813,7 +817,11 @@ $('#bookList').addEventListener('click', (e) => {
 $('#previewBack').addEventListener('click', () => {
   if (screen !== 'preview') return;
   if (history.state?.from === 'library') history.back();
-  else { history.replaceState({ screen: 'library' }, '', libraryUrl()); route(history.state); }
+  else {
+    const shelf = shelfOf(history.state?.book);
+    history.replaceState({ screen: 'library', shelf }, '', libraryUrl(shelf));
+    route(history.state);
+  }
 });
 $('#readerBack').addEventListener('click', () => {
   if (screen !== 'reader') return;
@@ -830,17 +838,34 @@ $('#startBtn').addEventListener('click', () => openReader(true));
 
 // ---------- Book list ----------
 const VIEW_KEY = 'rsvp:view';
-const lib = { query: '', filter: 'All', view: store.get(VIEW_KEY) === 'grid' ? 'grid' : 'list' };
+const lib = { shelf: 'classics', query: '', filter: 'All', view: store.get(VIEW_KEY) === 'grid' ? 'grid' : 'list' };
+
+// Which books the picker shows: 'classics' or 'yours'.
+function setShelf(shelf) {
+  if (lib.shelf !== shelf) {
+    lib.query = '';
+    $('#bookSearch').value = '';
+    $('#bookList').innerHTML = '';
+  }
+  lib.shelf = shelf;
+  const own = shelf === 'yours';
+  $('#libraryTitle').textContent = own ? MY_BOOKS.title : 'The classics';
+  $('#libraryNote').textContent = MY_BOOKS.note;
+  $('#libraryNote').hidden = !own;
+  $('#bookFilters').hidden = own;
+  $('#bookSearch').hidden = own && !myBooks.list.length;
+}
 
 function readingTime(words) {
   const min = Math.max(1, Math.round(words / state.wpm));
   return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`;
 }
 
-// "2h 51m": fits a stat tile on one line.
+// "2h 51m", or "67h" for a long book: fits a stat tile on one line. So do "208k" and "1.21M" words.
+const shortCount = (n) => (n < 1e5 ? n.toLocaleString('en') : n < 999500 ? `${Math.round(n / 1000)}k` : `${(n / 1e6).toFixed(2)}M`);
 function shortTime(words) {
   const min = Math.max(1, Math.round(words / state.wpm));
-  return min < 60 ? `${min}m` : `${Math.floor(min / 60)}h ${min % 60}m`;
+  return min < 60 ? `${min}m` : min < 600 ? `${Math.floor(min / 60)}h ${min % 60}m` : `${Math.round(min / 60)}h`;
 }
 
 const progressOf = (id) => {
@@ -857,44 +882,60 @@ function loadCatalog() {
   return catalogLoad;
 }
 
+// One of the classics or one of the reader's own, once their lists have loaded.
+const findBook = (id) => (myBooks.isOwn(id) ? myBooks.find(id) : catalog?.find((b) => b.id === id));
+// The list that book `id` is in.
+const loadBooks = (id) => (myBooks.isOwn(id) ? myBooks.load() : loadCatalog());
+const loadEverything = () => Promise.allSettled([loadCatalog(), myBooks.load()]);
+
+const coverSrc = (b) => b?.coverUrl ?? (b?.cover ? `books/${b.cover}` : null);
+
 function coverHtml(b, cls = 'book-cover') {
   // Books without a cover (stories taken from a collection) get a plain typeset one.
-  return b.cover
-    ? `<img class="${cls}" src="books/${esc(b.cover)}" alt="" decoding="async">`
+  const src = coverSrc(b);
+  return src
+    ? `<img class="${cls}" src="${esc(src)}" alt="" decoding="async">`
     : `<span class="${cls} plain" aria-hidden="true"><span>${esc(b.title)}</span></span>`;
 }
 
 async function renderLibrary() {
   const list = $('#bookList');
+  const { shelf } = lib;
+  const own = shelf === 'yours';
+  let books;
   try {
-    await loadCatalog();
+    books = await (own ? myBooks.load() : loadCatalog());
+    if (lib.shelf !== shelf) return; // they've moved on to the other one
   } catch (err) {
     list.innerHTML = `<li class="book-empty">Couldn't load the book list (${esc(err.message)}).</li>`;
     return;
   }
-  renderFilters();
+  if (own) $('#bookSearch').hidden = !books.length;
+  else renderFilters();
   list.classList.toggle('grid', lib.view === 'grid');
   document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.view === lib.view));
 
   const q = lib.query.trim().toLowerCase();
-  const shown = catalog.filter((b) => {
+  const shown = books.filter((b) => {
     if (q && !`${b.title} ${b.author}`.toLowerCase().includes(q)) return false;
+    if (own) return true;
     if (lib.filter === 'Reading') { const pct = progressOf(b.id); return pct != null && pct < 100; }
     return lib.filter === 'All' || b.kind === lib.filter;
   });
+  const top = own ? myBooks.addHtml() : '';
   if (!shown.length) {
-    list.innerHTML = '<li class="book-empty">No books match.</li>';
+    list.innerHTML = top + (own && !books.length ? myBooks.emptyHtml() : '<li class="book-empty">No books match.</li>');
     return;
   }
-  list.innerHTML = shown.map((b) => {
+  list.innerHTML = top + shown.map((b) => {
     const pct = progressOf(b.id);
-    const meta = [b.kind, b.chapters && `${b.chapters} chapters`, `${readingTime(b.words)} at ${state.wpm} wpm`].filter(Boolean).join(' · ');
+    const meta = [b.kind, b.chapters && `${b.chapters} ${MY_BOOKS.chapters[b.chapters === 1 ? 0 : 1]}`, `${readingTime(b.words)} at ${state.wpm} wpm`].filter(Boolean).join(' · ');
     const progress = pct == null ? ''
       : `<span class="book-progress-row"><span class="book-bar"><i style="width:${pct}%"></i></span><span class="book-pct">${pct >= 100 ? 'Finished' : `${pct}% read`}</span></span>`;
     return `<li><button class="book" data-book="${esc(b.id)}">${coverHtml(b)}
       <span class="book-info">
         <span class="book-title">${esc(b.title)}</span>
-        <span class="book-author">${esc(b.author)}</span>
+        ${b.author ? `<span class="book-author">${esc(b.author)}</span>` : ''}
         <span class="book-meta">${esc(meta)}</span>${progress}
       </span>
     </button></li>`;
@@ -924,13 +965,20 @@ document.querySelector('.view-toggle').addEventListener('click', (e) => {
 
 // ---------- Book preview ----------
 async function renderPreview(id) {
+  const own = myBooks.isOwn(id);
+  $('#removeBook').hidden = !own;
   try {
-    await loadCatalog();
+    await loadBooks(id);
   } catch {
     return;
   }
-  const b = catalog.find((x) => x.id === id);
-  if (!b) return;
+  if (history.state?.book !== id) return;
+  const b = findBook(id);
+  if (!b) {
+    // A link to a book they've since removed.
+    if (own && screen === 'preview') $('#previewBack').click();
+    return;
+  }
   const pct = progressOf(id);
   const started = pct != null && pct > 0 && pct < 100;
   const left = started ? Math.round(b.words * (1 - pct / 100)) : b.words;
@@ -941,8 +989,8 @@ async function renderPreview(id) {
   $('#previewTitle').textContent = b.title;
   $('#previewAuthor').textContent = b.author;
   $('#previewStats').innerHTML = [
-    b.chapters ? stat(String(b.chapters), 'Chapters') : stat('1', 'Story'),
-    stat(b.words.toLocaleString('en'), 'Words'),
+    b.chapters ? stat(String(b.chapters), b.chapters === 1 ? 'Chapter' : 'Chapters') : stat('1', 'Story'),
+    stat(shortCount(b.words), 'Words'),
     stat(shortTime(left), started ? `Left at ${state.wpm} wpm` : `At ${state.wpm} wpm`),
     stat(pct == null || pct === 0 ? 'New' : pct >= 100 ? 'Done' : `${pct}%`, 'Read'),
   ].join('');
@@ -960,13 +1008,22 @@ let readerReady = Promise.resolve();
 let prefetched = { id: null, json: null };
 function prefetchBook(id) {
   if (prefetched.id === id) return prefetched.json;
-  const json = fetch(`books/${id}.json`).then((res) => {
+  const json = myBooks.isOwn(id) ? myBooks.text(id) : fetch(`books/${id}.json`).then((res) => {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return res.json();
   });
   json.catch(() => { if (prefetched.json === json) prefetched = { id: null, json: null }; });
   prefetched = { id, json };
   return json;
+}
+
+// One of the reader's own books has been removed: drop everything saved about it.
+function forgetBook(id) {
+  if (bookId === id) { pause(); book = null; }
+  if (prefetched.id === id) prefetched = { id: null, json: null };
+  store.remove(`rsvp:at:${id}`);
+  store.remove(`rsvp:read:${id}`);
+  if (reminders.saved.read?.id === id) reminders.change({ read: null });
 }
 
 async function loadBook(id) {
@@ -995,7 +1052,7 @@ async function loadBook(id) {
     await whenCovered();
   } catch (err) {
     if (token !== loadToken) return;
-    status.textContent = `Couldn't load "${id}" (${err.message}).`;
+    status.textContent = myBooks.isOwn(id) ? `Couldn't open this book (${err.message}).` : `Couldn't load "${id}" (${err.message}).`;
     $('#chapterTitle').textContent = 'Snailspace';
     return;
   }
@@ -1048,12 +1105,13 @@ function init() {
   $('#previewSnail').append(heroSnail.cloneNode(true));
   $('#habitSnail').append(heroSnail.cloneNode(true));
   $('#finishSnail').append(heroSnail.cloneNode(true));
+  $('#ownSnail').append(heroSnail.cloneNode(true));
 
   const requested = new URLSearchParams(location.search).get('book');
   let start;
   if (requested && /^[\w-]+$/.test(requested)) start = { screen: 'reader', book: requested };
-  else if (/^#classics\/[\w-]+$/.test(location.hash)) start = { screen: 'preview', book: location.hash.slice(10) };
-  else if (location.hash === '#classics') start = { screen: 'library' };
+  else if (/^#(classics|yours)\/[\w-]+$/.test(location.hash)) start = { screen: 'preview', book: location.hash.split('/')[1] };
+  else if (/^#(classics|yours)$/.test(location.hash)) start = { screen: 'library', shelf: location.hash.slice(1) };
   else if (location.hash === '#settings') start = { screen: 'settings' };
   else start = { screen: 'home' };
   history.replaceState(start, '', location.pathname + location.search + (start.screen === 'reader' ? '' : location.hash));
@@ -1068,6 +1126,7 @@ reminders.start({
 });
 habit.start();
 finish.start();
+myBooks.start();
 init();
 if (screen !== 'reader') habit.offer('opened');
 
@@ -1096,6 +1155,7 @@ if (isNativeApp && nativeApp) {
   nativeApp.addListener('backButton', () => {
     if (chaptersDialog.open) chaptersDialog.close();
     else if (habit.open) habit.back();
+    else if (myBooks.open) myBooks.close();
     else if (!help.hidden) $('#helpOk').click();
     else if (screen === 'home') nativeApp.minimizeApp();
     else if (screen === 'reader') $('#readerBack').click();
@@ -1127,6 +1187,7 @@ function readingSnapshot() {
 function openFromReminder(id) {
   if (chaptersDialog.open) chaptersDialog.close();
   habit.close();
+  myBooks.close();
   if (screen === 'reader' && bookId === id) return;
   const s = { screen: 'reader', book: id };
   if (screen === 'reader') { history.replaceState(s, '', readerUrl(id)); route(s); }

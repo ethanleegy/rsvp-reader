@@ -651,6 +651,7 @@ dialog ol button[aria-current] { color: var(--accent); font-weight: 600; }
 .title-snail {
   position: relative;
   flex: none;
+  max-width: 35vw; /* or large text, which makes it taller, would leave no room for the text */
 }
 
 .title-snail .snail-svg,
@@ -673,8 +674,9 @@ dialog ol button[aria-current] { color: var(--accent); font-weight: 600; }
 .library-title {
   margin: 0;
   font: 700 1.45rem/1.1 var(--serif);
-  white-space: nowrap;
 }
+
+.library-note { margin: 0; color: var(--muted); font-size: 0.85rem; line-height: 1.35; }
 
 .book-search {
   width: 100%;
@@ -840,7 +842,7 @@ dialog ol button[aria-current] { color: var(--accent); font-weight: 600; }
 }
 
 .stat dt { color: var(--muted); font-size: 0.68rem; line-height: 1.25; }
-.stat dd { margin: 0 0 2px; font: 700 1.05rem/1.2 var(--serif); font-variant-numeric: tabular-nums; }
+.stat dd { margin: 0 0 2px; font: 700 1.05rem/1.2 var(--serif); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .stat { display: flex; flex-direction: column-reverse; gap: 2px; }
 
 /* The snail, then Continue and Start, on one line; the snail dashes off over the buttons. */
@@ -1021,6 +1023,53 @@ dialog ol button[aria-current] { color: var(--accent); font-weight: 600; }
   color: var(--on-accent);
   font-weight: 600;
 }
+
+/* ---------- The reader's own books (see my-books.js) ---------- */
+
+.own-add {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 16px;
+  border: 2px dashed color-mix(in srgb, var(--muted) 45%, transparent);
+  border-radius: 14px;
+  background: none;
+  text-align: left;
+}
+
+.own-add b, .own-add small { display: block; }
+.own-add small { margin-top: 2px; color: var(--muted); font-size: 0.85rem; }
+
+.own-plus {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.book-list.grid .own-add-row { grid-column: 1 / -1; }
+.book-list.grid .book-empty { grid-column: 1 / -1; }
+
+.own-dialog { width: min(100% - 48px, 360px); max-height: calc(100dvh - 32px); padding: 24px 22px 12px; overflow-y: auto; text-align: center; }
+.own-dialog[open] { display: block; }
+.own-snail { width: 130px; margin: 0 auto 14px; }
+.own-snail .snail-svg { position: static; display: block; width: 100%; height: auto; }
+.own-dialog h2 { margin: 0; font: 700 1.35rem/1.25 var(--serif); overflow-wrap: anywhere; text-wrap: balance; }
+.own-dialog h2:focus { outline: none; }
+.own-dialog p { margin: 8px 0 0; color: var(--muted); line-height: 1.45; overflow-wrap: anywhere; }
+.own-dialog .menu-btn { margin-top: 18px; padding-block: 14px; }
+.own-dialog .link-btn { margin-top: 4px; }
+.own-bar { height: 6px; margin: 18px 0 12px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.own-bar i { display: block; width: 0; height: 100%; background: var(--accent); transition: width 0.15s linear; }
+
+#preview .screen-bar { justify-content: space-between; }
 
 /* ---------- Habit setup and Settings ---------- */
 
