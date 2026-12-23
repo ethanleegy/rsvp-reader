@@ -78,7 +78,7 @@ Inside the apps the service worker is skipped (every file ships with the app), a
 
 Readers choose when, how much and which days they read. **Settings** on the main menu shows it as a sentence ("I'll read 5 minutes at bedtime on weekdays.") with each part tappable, and what it adds up to in their current book. Changes save immediately.
 
-**Habit setup** asks for the same three things once, after about 3 minutes of total reading or a finished chapter or story. It waits for a break: the end of a chapter or story, going back to the book list, or the next time the app is opened. After "Not now" it never asks again.
+**Habit setup** asks for the same three things once, after about 3 minutes of total reading or a finished chapter or story. It waits for a break: the end of a chapter or story, going back to the book's page or the book list, or the next time the app is opened. After "Not now" it never asks again.
 
 The iOS and Android apps can also send reminders. The phone schedules them itself, so there's no server. The web version has the plan but no reminders.
 

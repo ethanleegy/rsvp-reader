@@ -577,7 +577,8 @@ function show(name) {
     case 'reader>preview': ringWipe({ from: $('#previewSnail'), run: 1, dir: -1, swap, reveal: 'preview', leave: readerParts() }); break;
     default: finishTransition(); swap();
   }
-  if (name === 'library' && prev === 'preview') habit.atLibrary(); // a break in reading: maybe offer habit setup
+  // Going back out of the reader is a break in reading: maybe offer habit setup.
+  if ((prev === 'reader' && name === 'preview') || (prev === 'preview' && name === 'library')) habit.atBreak(name);
   if (name !== 'reader') document.title = 'Snailspace: Speed Reading';
   else if (book) document.title = `${book.title} · Snailspace`;
 }

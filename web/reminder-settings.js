@@ -118,8 +118,8 @@ const HABIT = {
     exampleBooks: ['alice-in-wonderland', 'jekyll-and-hyde', 'the-time-machine'],
   },
 
-  // Setup appears once, at a break in reading: the end of a chapter or story, on the way back to
-  // the book list, or the next time they open the app.
+  // Setup appears once, at a break in reading: the end of a chapter or story, going back to
+  // the book's page or the book list, or the next time they open the app.
   setup: {
     askAfterMinutes: 3,     // total reading before it appears; finishing a chapter or story also counts
     // How it opens. {words} is how many words they've read. `finished` is used when that's under `fewWords`.

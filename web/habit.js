@@ -9,7 +9,7 @@ const habit = (() => {
   const WEEK = [1, 2, 3, 4, 5, 6, 0]; // the order days are shown in: Monday first
   const KINDS = ['daily', 'nearlyDone', 'missYou'];
   const STEPS = ['when', 'amount', 'days', 'plan'];
-  const OPEN_DELAY_MS = 600; // lets the page transition finish before setup appears
+  const OPEN_DELAY_MS = 300; // a beat between arriving on a page and setup appearing
 
   const fill = (template, values) => template.replace(/\{(\w+)\}/g, (_, key) => values[key]);
   const capital = (text) => text[0].toUpperCase() + text.slice(1);
@@ -276,7 +276,7 @@ const habit = (() => {
   }
 
   // ---------- When setup appears ----------
-  // Called at natural breaks: 'chapter' (just finished one), 'library' (back at the book list), 'opened'.
+  // Called at natural breaks: 'chapter' (just finished one), 'back' (out of the reader), 'opened'.
   function offer(moment) {
     const { saved } = reminders;
     const { setup } = HABIT;
@@ -294,8 +294,13 @@ const habit = (() => {
     loadCatalog().then(refresh, () => {});
   }
 
-  function atLibrary() {
-    setTimeout(() => { if (screen === 'library') offer('library'); }, OPEN_DELAY_MS);
+  // They've gone back to a book's page or the book list. Waits for the page transition to finish.
+  function atBreak(name) {
+    setTimeout(() => {
+      if (screen !== name) return;
+      if (transition) atBreak(name);
+      else offer('back');
+    }, OPEN_DELAY_MS);
   }
 
   // ---------- Settings ----------
@@ -392,5 +397,5 @@ const habit = (() => {
     });
   }
 
-  return { start, offer, atLibrary, update, showSettings, back, close, get open() { return dialog().open; }, daysToFinish, payoff };
+  return { start, offer, atBreak, update, showSettings, back, close, get open() { return dialog().open; }, daysToFinish, payoff };
 })();
