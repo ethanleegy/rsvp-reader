@@ -547,21 +547,22 @@ dialog ol button[aria-current] { color: var(--accent); font-weight: 600; }
 
 .welcome { overflow: hidden auto; }
 
-/* The words are exactly in the middle, with the snail under them. The choices go under the snail and
-   push both up if they need the room. If it still doesn't fit, as with large text, the screen scrolls. */
+/* The words with the snail under them are in the middle, as one group. The choices go below and push
+   the group up if they need the room. If it still doesn't fit, as with large text, the screen scrolls. */
 .welcome-body {
   display: grid;
-  grid-template-rows: minmax(min-content, 1fr) auto minmax(min-content, 1fr);
+  grid-template-rows: minmax(min-content, 1fr) auto auto minmax(min-content, 1fr);
   flex: none;
   height: 100%;
   overflow-x: clip;
   padding: 16px 20px 0;
 }
 
-.welcome-below { grid-row: 3; display: grid; grid-template-rows: auto 1fr; row-gap: 20px; }
-
-.welcome-snail { position: relative; justify-self: center; width: min(44vw, 24vh, 190px); aspect-ratio: 212 / 150; }
+/* The space under the snail matches the space over the words, so the group looks centred. */
+.welcome-snail { grid-row: 3; position: relative; justify-self: center; margin-bottom: min(2rem, 4vh); width: min(44vw, 24vh, 190px); aspect-ratio: 212 / 150; }
 .welcome-snail .snail-svg { left: 0; bottom: 0; width: 100%; height: 100%; transition: none; }
+
+.welcome-below { grid-row: 4; display: grid; }
 
 .welcome-middle { grid-row: 2; display: grid; align-items: center; min-height: 8.5rem; }
 
