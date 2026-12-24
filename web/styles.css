@@ -543,6 +543,75 @@ dialog ol button {
 dialog ol button small { color: var(--muted); white-space: nowrap; }
 dialog ol button[aria-current] { color: var(--accent); font-weight: 600; }
 
+/* ---------- Welcome screen (see welcome.js) ---------- */
+
+.welcome { overflow: hidden auto; }
+
+/* The words with the snail under them are in the middle, as one group. The choices go below and push
+   the group up if they need the room. If it still doesn't fit, as with large text, the screen scrolls. */
+.welcome-body {
+  display: grid;
+  grid-template-rows: minmax(min-content, 1fr) auto auto minmax(min-content, 1fr);
+  flex: none;
+  height: 100%;
+  overflow-x: clip;
+  padding: 16px 20px 0;
+}
+
+/* The space under the snail matches the space over the words, so the group looks centred. */
+.welcome-snail { grid-row: 3; position: relative; justify-self: center; margin-bottom: min(2rem, 4vh); width: min(44vw, 24vh, 190px); aspect-ratio: 212 / 150; }
+.welcome-snail .snail-svg { left: 0; bottom: 0; width: 100%; height: 100%; transition: none; }
+
+.welcome-below { grid-row: 4; display: grid; }
+
+.welcome-middle { grid-row: 2; display: grid; align-items: center; min-height: 8.5rem; }
+
+.welcome-word {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  height: 100%;
+  font: 700 clamp(2rem, 11vw, 3.5rem)/1.2 var(--serif);
+  background:
+    linear-gradient(var(--line), var(--line)) 50% calc(50% - 1.1em) / 2px 0.5em no-repeat,
+    linear-gradient(var(--line), var(--line)) 50% calc(50% + 1.1em) / 2px 0.5em no-repeat;
+}
+
+/* One word alone always fits, so its ends needn't fade out as they do in the reader. */
+.welcome-word :is(.pre, .post) { overflow: visible; -webkit-mask-image: none; mask-image: none; }
+
+.welcome-line { padding: 8px; border: 0; background: none; color: var(--fg); font: 700 1.6rem/1.25 var(--serif); text-align: center; text-wrap: balance; }
+.welcome-next { align-self: end; margin: 0; padding-bottom: 28px; color: var(--muted); font-size: 1rem; text-align: center; }
+/* Focus lands on these by itself, and there's nothing else to pick, so no ring. */
+.welcome-line:focus, .welcome-choices:focus { outline: none; }
+
+.welcome-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: 10px; width: min(100%, 420px); margin: 0 auto; padding-bottom: 24px; align-content: start; }
+
+.welcome-choice {
+  min-height: 56px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--fg);
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.welcome-choice.picked { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+
+.blackout { position: fixed; inset: 0; z-index: 40; background: #000; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .welcome-next { animation: welcome-pulse 2.4s ease-in-out infinite; }
+  .welcome-choice { animation: finish-in 0.35s ease-out both; }
+  .welcome-choice:nth-child(n + 3) { animation-delay: 0.07s; }
+  .welcome-choice:nth-child(n + 5) { animation-delay: 0.14s; }
+}
+
+@keyframes welcome-pulse { 50% { opacity: 0.45; } }
+
 /* ---------- Main menu and book picker ---------- */
 
 /* Full-screen pages laid over the reader. */

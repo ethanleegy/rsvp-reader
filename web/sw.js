@@ -5,7 +5,7 @@
 // - Books (books/*.json): served from cache instantly, refreshed in the background.
 //
 // Bump VERSION when the list of SHELL files changes.
-const VERSION = 'v16';
+const VERSION = 'v17';
 const SHELL_CACHE = `shell-${VERSION}`;
 const BOOK_CACHE = 'books';
 const NETWORK_TIMEOUT_MS = 4000;
@@ -20,6 +20,7 @@ const SHELL = [
   'finish.js',
   'epub.js',
   'my-books.js',
+  'welcome.js',
   'reminder-settings.js',
   'manifest.json',
   'fonts/Libron-Regular.woff2',
