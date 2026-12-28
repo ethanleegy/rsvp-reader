@@ -20,8 +20,5 @@
   { "id": "sir-nigel", "title": "Sir Nigel", "author": "Arthur Conan Doyle", "kind": "Novel", "chapters": 27, "words": 130177, "cover": "sir-nigel/cover.webp" },
   { "id": "a-fighting-man-of-mars", "title": "A Fighting Man of Mars", "author": "Edgar Rice Burroughs", "kind": "Novel", "chapters": 17, "words": 85152, "cover": "a-fighting-man-of-mars/cover.webp" },
   { "id": "the-cave-girl", "title": "The Cave Girl", "author": "Edgar Rice Burroughs", "kind": "Novel", "chapters": 24, "words": 68868, "cover": "the-cave-girl/cover.webp" },
-  { "id": "the-duke-of-yorks-steps", "title": "The Duke of York’s Steps", "author": "Henry Wade", "kind": "Novel", "chapters": 26, "words": 78718, "cover": "the-duke-of-yorks-steps/cover.webp" },
-  { "id": "confessions-of-zeno", "title": "Confessions of Zeno", "author": "Italo Svevo", "kind": "Novel", "chapters": 7, "words": 166292, "cover": "confessions-of-zeno/cover.webp" },
-  { "id": "meditations", "title": "Meditations", "author": "Marcus Aurelius", "kind": "Philosophy", "chapters": 12, "words": 45343, "cover": "meditations/cover.webp" },
-  { "id": "the-art-of-war", "title": "The Art of War", "author": "Sun Tzu", "kind": "Nonfiction", "chapters": 13, "words": 22892, "cover": "the-art-of-war/cover.webp" }
+  { "id": "meditations", "title": "Meditations", "author": "Marcus Aurelius", "kind": "Philosophy", "chapters": 12, "words": 45343, "cover": "meditations/cover.webp" }
 ]
